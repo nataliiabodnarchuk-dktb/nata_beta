@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Адмінка сайту</title>
+<style>
+:root{--navy:#0f3d6e;--gold:#f2b705;--ink:#14212b;--muted:#4f5d6b;--line:#d8dee5;--bg:#f2f5f8;--teal:#2a7262}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+[hidden]{display:none!important}
+button{font:inherit;cursor:pointer;border:1px solid var(--navy);background:#fff;color:var(--navy);border-radius:6px;padding:7px 12px}
+button:hover{background:#e8eff7}
+button.primary{background:var(--navy);color:#fff}
+button.primary:hover{background:var(--ink)}
+button.danger{border-color:#b3261e;color:#b3261e}
+button:disabled{opacity:.45;cursor:default}
+input[type=text],input[type=password],input[type=url]{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:6px;font:inherit}
+label{display:block;font-weight:600;margin:12px 0 4px}
+.hint{font-size:13px;color:var(--muted);font-weight:400}
+#login{max-width:380px;margin:12vh auto;background:#fff;border:1px solid var(--line);border-radius:10px;padding:28px}
+#login h1{margin:0 0 4px;font-size:22px;color:var(--navy)}
+#err{color:#b3261e;min-height:22px;margin-top:8px}
+#app{display:grid;grid-template-columns:260px 1fr;grid-template-rows:auto 1fr;height:100vh}
+header.top{grid-column:1/3;display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--navy);color:#fff;padding:8px 14px}
+header.top b{margin-right:auto;font-size:17px}
+header.top button{border-color:#fff;background:transparent;color:#fff}
+header.top button.primary{background:var(--gold);border-color:var(--gold);color:var(--ink);font-weight:700}
+header.top button:hover{background:rgba(255,255,255,.15)}
+header.top button.primary:hover{background:#ffd23f}
+aside{background:#fff;border-right:1px solid var(--line);overflow:auto;padding:12px}
+aside h3{margin:14px 0 6px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--teal)}
+.pages button{display:block;width:100%;text-align:left;margin-bottom:4px;border-color:var(--line)}
+.pages button.cur{background:var(--navy);color:#fff;border-color:var(--navy)}
+.modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.modes button{padding:7px 6px;font-size:14px}
+.modes button.on{background:var(--gold);border-color:var(--gold);color:var(--ink);font-weight:700}
+.ops{display:grid;gap:6px}
+.ops.two{grid-template-columns:1fr 1fr}
+#status{font-size:13px;color:var(--muted);margin-top:10px;min-height:36px}
+main.ws{position:relative;overflow:hidden;background:#dfe5ec}
+#fr{width:100%;height:100%;border:0;background:#fff;display:block}
+#empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);text-align:center;padding:20px}
+dialog{border:1px solid var(--line);border-radius:10px;padding:22px;max-width:520px;width:92vw}
+dialog::backdrop{background:rgba(20,33,43,.5)}
+dialog h2{margin:0 0 6px;font-size:20px;color:var(--navy)}
+.row{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
+dialog img.prev{max-width:100%;max-height:200px;display:block;margin:8px 0;border:1px solid var(--line)}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:8px;max-width:90vw;z-index:50}
+@media(max-width:800px){#app{grid-template-columns:1fr;grid-template-rows:auto auto 1fr;height:auto}aside{border-right:0;border-bottom:1px solid var(--line)}main.ws{height:80vh}header.top{grid-column:1}}
+</style>
+</head>
+<body>
+
+<section id="login">
+  <h1>Адмінка сайту</h1>
+  <p class="hint" style="margin:0 0 10px">Введіть пароль, щоб редагувати сторінки.</p>
+  <label for="pw">Пароль</label>
+  <input id="pw" type="password" autocomplete="current-password">
+  <div id="err" role="alert"></div>
+  <div class="row"><button class="primary" id="loginBtn">Увійти</button></div>
+</section>
+
+<div id="app" hidden>
+  <header class="top">
+    <b>Адмінка сайту</b>
+    <button id="btnSave" class="primary" disabled>Зберегти на сайт</button>
+    <button id="btnRevert" disabled>Скасувати зміни</button>
+    <button id="btnProps" disabled>Властивості сторінки</button>
+    <button id="btnSettings">Підключення</button>
+    <a href="index.html" target="_blank" rel="noopener" style="color:#fff;margin:0 6px">Відкрити сайт</a>
+    <button id="btnLogout">Вийти</button>
+  </header>
+  <aside>
+    <h3>Сторінки</h3>
+    <div class="pages" id="pages"></div>
+    <div class="ops two" style="margin-top:6px">
+      <button id="btnNewPage">+ Нова</button>
+      <button id="btnDelPage" class="danger" disabled>Видалити</button>
+    </div>
+    <h3>Що редагувати</h3>
+    <div class="modes" id="modes">
+      <button data-mode="text" class="on">✎ Текст</button>
+      <button data-mode="block">▦ Блоки</button>
+      <button data-mode="link">🔗 Посилання</button>
+      <button data-mode="image">🖼 Зображення</button>
+    </div>
+    <div id="modeHelp" class="hint" style="margin-top:8px"></div>
+    <div id="blockOps" hidden>
+      <h3>Вибраний блок</h3>
+      <div class="ops two">
+        <button id="opUp">↑ Вище</button><button id="opDown">↓ Нижче</button>
+        <button id="opDup">Дублювати</button><button id="opParent">Батьківський</button>
+      </div>
+      <div class="ops" style="margin-top:6px"><button id="opDel" class="danger">Видалити блок</button></div>
+      <h3>Додати</h3>
+      <div class="ops">
+        <button id="addCard">+ Картка (у цей розділ)</button>
+        <button id="addBtn">+ Кнопка-посилання у картці</button>
+        <button id="addSec">+ Розділ із картками</button>
+        <button id="addText">+ Текстовий розділ</button>
+        <button id="addPic">+ Розділ із зображенням</button>
+      </div>
+      <div class="ops" style="margin-top:6px"><button id="opUndo">↶ Скасувати останню дію</button></div>
+    </div>
+    <div id="status"></div>
+  </aside>
+  <main class="ws">
+    <div id="empty">Виберіть сторінку зліва.<br>Спершу підключіть репозиторій у «Підключення».</div>
+    <iframe id="fr" sandbox="allow-same-origin" title="Редактор сторінки" hidden></iframe>
+  </main>
+</div>
+
+<dialog id="dSettings">
+  <h2>Підключення до GitHub</h2>
+  <p class="hint">Зміни зберігаються комітом у репозиторій сайту. Потрібен персональний токен: GitHub → Settings → Developer settings → Fine-grained tokens → доступ лише до цього репозиторію, дозвіл Contents: Read and write.</p>
+  <label>Власник (логін або організація)</label><input type="text" id="sOwner">
+  <label>Репозиторій</label><input type="text" id="sRepo">
+  <label>Гілка</label><input type="text" id="sBranch">
+  <label>Токен доступу <span class="hint">(зберігається лише в цьому браузері)</span></label><input type="password" id="sToken" autocomplete="off">
+  <div id="sMsg" class="hint" style="margin-top:8px"></div>
+  <div class="row"><button id="sTest">Перевірити</button><button id="sCancel">Закрити</button><button class="primary" id="sSave">Зберегти</button></div>
+</dialog>
+
+<dialog id="dLink">
+  <h2>Посилання</h2>
+  <label>Текст</label><input type="text" id="lText">
+  <label>Адреса (URL або файл сторінки)</label><input type="text" id="lHref">
+  <label style="font-weight:400"><input type="checkbox" id="lBlank"> Відкривати в новій вкладці</label>
+  <div class="row"><button id="lCancel">Скасувати</button><button class="primary" id="lOk">Застосувати</button></div>
+</dialog>
+
+<dialog id="dImg">
+  <h2>Зображення</h2>
+  <img class="prev" id="iPrev" alt="">
+  <label>Нове зображення</label><input type="file" id="iFile" accept="image/*">
+  <label>Опис (alt)</label><input type="text" id="iAlt">
+  <div class="row"><button id="iCancel">Скасувати</button><button class="primary" id="iOk">Застосувати</button></div>
+</dialog>
+
+<dialog id="dProps">
+  <h2>Властивості сторінки</h2>
+  <label>Заголовок вкладки (title)</label><input type="text" id="pTitle">
+  <label>Короткий опис для пошуку</label><input type="text" id="pDesc">
+  <div class="row"><button id="pCancel">Скасувати</button><button class="primary" id="pOk">Застосувати</button></div>
+</dialog>
+
+<dialog id="dNew">
+  <h2>Нова сторінка</h2>
+  <label>Назва (пункт меню й заголовок)</label><input type="text" id="nTitle">
+  <label>Ім'я файла <span class="hint">латиницею, цифри й дефіс</span></label><input type="text" id="nSlug" placeholder="naprklad-novyny">
+  <div id="nMsg" class="hint" style="margin-top:8px"></div>
+  <div class="row"><button id="nCancel">Скасувати</button><button class="primary" id="nOk">Створити</button></div>
+</dialog>
+
+<div id="toast" hidden></div>
+
+<script>
+(function(){
+"use strict";
+var PW_HASH="a0878edacc0de8d13139a39e82f17486f9dc14b995f0c761b2da5f9e7571c5d3";
+var $=function(id){return document.getElementById(id)};
+var cfg=load();
+var curPath=null,dirty=false,mode="text",sel=null,undo=[],uploads={},pageList=[];
+
+/* ---------- допоміжне ---------- */
+function load(){
+  var c={};try{c=JSON.parse(localStorage.getItem("adm_cfg")||"{}")}catch(e){}
+  if(!c.owner){var h=location.hostname.match(/^([^.]+)\.github\.io$/);if(h)c.owner=h[1];}
+  if(!c.repo){var p=location.pathname.split("/").filter(Boolean);if(p.length>1||(p.length==1&&!/\./.test(p[0])))c.repo=p[0];}
+  c.branch=c.branch||"main";return c;
+}
+function toast(t,ms){var e=$("toast");e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(function(){e.hidden=true},ms||3500)}
+function status(t){$("status").textContent=t||""}
+function sha256(s){return crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)).then(function(b){return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,"0")}).join("")})}
+function base(){return location.origin+location.pathname.replace(/[^\/]*$/,"")}
+function b64utf8(s){var b=new TextEncoder().encode(s),r="";for(var i=0;i<b.length;i+=0x8000)r+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(r)}
+
+/* ---------- вхід ---------- */
+var fails=0,lockUntil=0;
+function enter(){$("login").hidden=true;$("app").hidden=false;init()}
+$("loginBtn").onclick=login;$("pw").onkeydown=function(e){if(e.key==="Enter")login()};
+function login(){
+  if(Date.now()<lockUntil){$("err").textContent="Забагато спроб. Зачекайте пів хвилини.";return}
+  sha256($("pw").value).then(function(h){
+    if(h===PW_HASH){sessionStorage.setItem("adm_ok",String(Date.now()));enter()}
+    else{fails++;$("err").textContent="Невірний пароль.";if(fails>=5){lockUntil=Date.now()+30000;fails=0}}
+  });
+}
+$("btnLogout").onclick=function(){if(dirty&&!confirm("Є незбережені зміни. Вийти?"))return;sessionStorage.removeItem("adm_ok");location.reload()};
+var okAt=+sessionStorage.getItem("adm_ok")||0;
+if(okAt&&Date.now()-okAt<3600000)enter();
+
+/* ---------- GitHub ---------- */
+function gh(path,opt){
+  opt=opt||{};
+  var h={"Accept":opt.raw?"application/vnd.github.raw+json":"application/vnd.github+json","Authorization":"Bearer "+cfg.token,"X-GitHub-Api-Version":"2022-11-28"};
+  if(opt.body){h["Content-Type"]="application/json"}
+  return fetch("https://api.github.com/repos/"+cfg.owner+"/"+cfg.repo+path,{method:opt.method||"GET",headers:h,body:opt.body?JSON.stringify(opt.body):undefined,cache:"no-store"}).then(function(r){
+    if(!r.ok)return r.text().then(function(t){var m=t;try{m=JSON.parse(t).message}catch(e){}throw new Error(r.status+" "+m)});
+    return opt.raw?r.text():r.json();
+  });
+}
+function ready(){if(!cfg.owner||!cfg.repo||!cfg.token){toast("Спершу заповніть «Підключення».");openSettings();return false}return true}
+function commit(files,msg){
+  var ref="heads/"+cfg.branch,cSha,tSha;
+  return gh("/git/ref/"+ref).then(function(r){cSha=r.object.sha;return gh("/git/commits/"+cSha)}).then(function(c){
+    tSha=c.tree.sha;
+    return Promise.all(files.map(function(f){
+      if(f.del)return Promise.resolve({path:f.path,mode:"100644",type:"blob",sha:null});
+      return gh("/git/blobs",{method:"POST",body:f.b64?{content:f.b64,encoding:"base64"}:{content:f.text,encoding:"utf-8"}}).then(function(b){return {path:f.path,mode:"100644",type:"blob",sha:b.sha}});
+    }));
+  }).then(function(tree){return gh("/git/trees",{method:"POST",body:{base_tree:tSha,tree:tree}})}).then(function(t){
+    return gh("/git/commits",{method:"POST",body:{message:msg,tree:t.sha,parents:[cSha]}});
+  }).then(function(c){return gh("/git/"+"refs/"+ref,{method:"PATCH",body:{sha:c.sha}})});
+}
+
+/* ---------- налаштування ---------- */
+function openSettings(){$("sOwner").value=cfg.owner||"";$("sRepo").value=cfg.repo||"";$("sBranch").value=cfg.branch||"main";$("sToken").value=cfg.token||"";$("sMsg").textContent="";$("dSettings").showModal()}
+function readSettings(){return{owner:$("sOwner").value.trim(),repo:$("sRepo").value.trim(),branch:$("sBranch").value.trim()||"main",token:$("sToken").value.trim()}}
+$("btnSettings").onclick=openSettings;$("sCancel").onclick=function(){$("dSettings").close()};
+$("sTest").onclick=function(){var old=cfg;cfg=readSettings();$("sMsg").textContent="Перевірка…";gh("").then(function(r){$("sMsg").textContent="Підключення працює: "+r.full_name+(r.permissions&&!r.permissions.push?" (але немає права запису!)":"")}).catch(function(e){$("sMsg").textContent="Помилка: "+e.message}).then(function(){cfg=old})};
+$("sSave").onclick=function(){cfg=readSettings();localStorage.setItem("adm_cfg",JSON.stringify(cfg));$("dSettings").close();loadPages()};
+
+/* ---------- сторінки ---------- */
+function init(){setMode("text");if(cfg.token&&cfg.owner&&cfg.repo)loadPages();else openSettings()}
+function loadPages(){
+  if(!ready())return;status("Завантаження списку сторінок…");
+  gh("/git/trees/"+encodeURIComponent(cfg.branch)).then(function(t){
+    pageList=t.tree.filter(function(x){return x.type==="blob"&&/\.html$/.test(x.path)&&x.path!=="admin.html"}).map(function(x){return x.path}).sort(function(a,b){return a==="index.html"?-1:b==="index.html"?1:a<b?-1:1});
+    drawPages();status("")}).catch(function(e){status("Помилка: "+e.message)});
+}
+function drawPages(){var box=$("pages");box.innerHTML="";pageList.forEach(function(p){var b=document.createElement("button");b.textContent=p;if(p===curPath)b.className="cur";b.onclick=function(){openPage(p)};box.appendChild(b)});$("btnDelPage").disabled=!curPath||curPath==="index.html"}
+function openPage(p){
+  if(dirty&&!confirm("Є незбережені зміни. Відкрити іншу сторінку без збереження?"))return;
+  if(!ready())return;status("Відкриваю "+p+"…");
+  gh("/contents/"+p.split("/").map(encodeURIComponent).join("/")+"?ref="+encodeURIComponent(cfg.branch),{raw:true}).then(function(html){
+    curPath=p;dirty=false;uploads={};undo=[];sel=null;showFrame(html);drawPages();setDirty(false);status("");
+  }).catch(function(e){status("Помилка: "+e.message)});
+}
+function showFrame(html){
+  var fr=$("fr");fr.hidden=false;$("empty").hidden=true;
+  var withBase=html.replace(/<head([^>]*)>/i,'<head$1><base data-adm="1" href="'+base()+'">');
+  fr.onload=function(){prepare(fr.contentDocument)};
+  fr.srcdoc=withBase;
+}
+function setDirty(v){dirty=v;$("btnSave").disabled=!v;$("btnRevert").disabled=!v;$("btnProps").disabled=!curPath;$("btnDelPage").disabled=!curPath||curPath==="index.html"}
+window.addEventListener("beforeunload",function(e){if(dirty){e.preventDefault();e.returnValue=""}});
+$("btnRevert").onclick=function(){if(confirm("Скасувати всі незбережені зміни на цій сторінці?")){dirty=false;openPage(curPath)}};
+
+/* ---------- режими ---------- */
+var HELP={text:"Клацніть у будь-який текст і друкуйте. Enter — новий рядок.",block:"Клацніть блок (картку, розділ), потім змініть порядок, дублюйте, видаліть або додайте новий.",link:"Клацніть посилання чи кнопку, щоб змінити текст і адресу.",image:"Клацніть зображення, щоб замінити його файлом із комп'ютера."};
+var TEXT_SEL="h1,h2,h3,h4,h5,h6,p,li,dt,dd,figcaption,td,th,blockquote,.tag,.label,.num,.btn,summary,.sub,.why,a,.brand";
+var BLOCK_SEL=".card,.book,.slide,.row,.tlist li,.award,.numbers-in>div,.facts>div,.creed>*,main>section,main>span+section";
+function setMode(m){
+  mode=m;[].forEach.call(document.querySelectorAll("#modes button"),function(b){b.classList.toggle("on",b.dataset.mode===m)});
+  $("modeHelp").textContent=HELP[m];$("blockOps").hidden=(m!=="block"&&m!=="link");
+  if(m!=="block")clearSel();
+  var d=docOf();if(d)applyMode(d);
+}
+[].forEach.call(document.querySelectorAll("#modes button"),function(b){b.onclick=function(){setMode(b.dataset.mode)}});
+function docOf(){var f=$("fr");return f&&!f.hidden?f.contentDocument:null}
+function clearSel(){if(sel){sel.classList.remove("adm-sel");sel=null}}
+function applyMode(d){
+  var els=[].slice.call(d.querySelectorAll("[contenteditable]"));els.forEach(function(e){e.removeAttribute("contenteditable")});
+  d.body.className=d.body.className.replace(/\badm-\w+/g,"").trim();d.body.classList.add("adm-"+mode);
+  if(mode==="text"){
+    [].forEach.call(d.querySelectorAll(TEXT_SEL),function(e){
+      if(e.closest("script,style,[data-adm-skip]"))return;
+      if(e.querySelector(TEXT_SEL))return;
+      e.setAttribute("contenteditable","true");
+    });
+  }
+}
+function prepare(d){
+  var st=d.createElement("style");st.id="adm-style";
+  st.textContent=".adm-sel{outline:3px solid #f2b705!important;outline-offset:2px}.adm-hov{outline:2px dashed #0f3d6e!important;outline-offset:2px}[contenteditable=true]{outline:1px dashed rgba(15,61,110,.35);outline-offset:1px;cursor:text}[contenteditable=true]:focus{outline:2px solid #0f3d6e}body.adm-link a{outline:2px dotted #2a7262;outline-offset:2px;cursor:pointer}body.adm-image img{outline:2px dotted #2a7262;outline-offset:2px;cursor:pointer}body.adm-block *{cursor:default}";
+  d.head.appendChild(st);
+  d.addEventListener("click",function(e){
+    var t=e.target;
+    if(t.closest("a"))e.preventDefault();
+    if(mode==="block"){e.preventDefault();var b=t.closest(BLOCK_SEL);select(b)}
+    else if(mode==="link"){e.preventDefault();var a=t.closest("a");if(a)editLink(a);else{var bb=t.closest(BLOCK_SEL);if(bb)select(bb)}}
+    else if(mode==="image"){var im=t.closest("img");if(im){e.preventDefault();editImage(im)}}
+  },true);
+  d.addEventListener("submit",function(e){e.preventDefault()},true);
+  d.addEventListener("input",function(){setDirty(true)});
+  d.addEventListener("mouseover",function(e){if(mode!=="block")return;var b=e.target.closest(BLOCK_SEL);[].forEach.call(d.querySelectorAll(".adm-hov"),function(x){x.classList.remove("adm-hov")});if(b&&b!==sel)b.classList.add("adm-hov")});
+  d.addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target.matches&&e.target.matches("a[contenteditable],.btn,h1,h2,h3,.tag,.num")){e.preventDefault()}});
+  applyMode(d);
+}
+function select(b){clearSel();if(!b)return;var d=docOf();[].forEach.call(d.querySelectorAll(".adm-hov"),function(x){x.classList.remove("adm-hov")});sel=b;b.classList.add("adm-sel")}
+
+/* ---------- блоки ---------- */
+var lastPath=null;
+function pathOf(el){var d=docOf(),p=[];while(el&&el!==d.body){var i=0,x=el;while((x=x.previousElementSibling))i++;p.unshift(i);el=el.parentElement}return p}
+function snap(){var d=docOf();if(!d)return;if(sel)sel.classList.remove("adm-sel");[].forEach.call(d.querySelectorAll("[contenteditable],.adm-hov"),function(e){e.removeAttribute("contenteditable");e.classList.remove("adm-hov")});undo.push(d.body.innerHTML);if(undo.length>25)undo.shift();if(sel)sel.classList.add("adm-sel")}
+function need(){if(!sel){toast("Спершу клацніть блок.");return false}return true}
+function after(){setDirty(true);var d=docOf();applyMode(d)}
+$("opUndo").onclick=function(){var d=docOf();if(!d||!undo.length){toast("Немає що скасовувати.");return}d.body.innerHTML=undo.pop();sel=null;after()};
+$("opUp").onclick=function(){if(!need())return;var p=sel.previousElementSibling;if(!p||p.tagName==="SCRIPT"){toast("Вище нікуди.");return}var s=sel;snap();s.parentNode.insertBefore(s,s.previousElementSibling);select(s);after()};
+$("opDown").onclick=function(){if(!need())return;var n=sel.nextElementSibling;if(!n){toast("Нижче нікуди.");return}snap();var s=sel;s.parentNode.insertBefore(s.nextElementSibling,s);select(s);after()};
+$("opDup").onclick=function(){if(!need())return;snap();var c=sel.cloneNode(true);c.classList.remove("adm-sel");sel.parentNode.insertBefore(c,sel.nextSibling);select(c);after()};
+$("opParent").onclick=function(){if(!need())return;var p=sel.parentElement&&sel.parentElement.closest(BLOCK_SEL);if(p)select(p);else toast("Це верхній рівень.")};
+$("opDel").onclick=function(){if(!need())return;if(!confirm("Видалити вибраний блок?"))return;snap();sel.parentNode.removeChild(sel);sel=null;after()};
+var CARD='<article class="card"><span class="tag">Мітка</span><h3>Назва</h3><p class="meta">Короткий опис.</p><div class="actions"><a class="btn primary" href="#" target="_blank" rel="noopener">Відкрити</a></div></article>';
+function ins(html,afterEl){
+  var d=docOf(),t=d.createElement("div");t.innerHTML=html;var n=t.firstElementChild;
+  if(afterEl&&afterEl.parentNode){afterEl.parentNode.insertBefore(n,afterEl.nextSibling)}
+  else{var m=d.querySelector("main")||d.body;m.appendChild(n)}
+  return n;
+}
+$("addCard").onclick=function(){
+  var d=docOf();if(!d)return;snap();
+  var target=sel&&sel.matches(".card")?sel:null,grid=null;
+  if(!target&&sel){grid=sel.querySelector(".grid");if(grid&&grid.lastElementChild)target=grid.lastElementChild}
+  var n;
+  if(target){n=target.cloneNode(true);n.classList.remove("adm-sel");target.parentNode.insertBefore(n,target.nextSibling)}
+  else{var g=grid||d.querySelector(".grid");if(!g){toast("На сторінці немає сітки карток. Додайте «Розділ із картками».");undo.pop();return}var t=d.createElement("div");t.innerHTML=CARD;n=t.firstElementChild;g.appendChild(n)}
+  select(n);after();
+};
+$("addBtn").onclick=function(){
+  if(!sel){toast("Спершу виберіть картку.");return}
+  var card=sel.matches(".card")?sel:sel.closest(".card");if(!card){toast("Виберіть картку.");return}
+  snap();var d=docOf(),box=card.querySelector(".actions");
+  if(!box){box=d.createElement("div");box.className="actions";card.appendChild(box)}
+  var a=d.createElement("a");a.className="btn primary";a.href="#";a.target="_blank";a.rel="noopener";a.textContent="Нова кнопка";box.appendChild(a);
+  select(card);after();
+};
+function secAnchor(){if(!sel)return null;return sel.closest("main>section")||sel.closest("section")}
+$("addSec").onclick=function(){snap();var n=ins('<section class="block"><div class="wrap"><h2>Новий розділ</h2><div class="grid">'+CARD+'</div></div></section>',secAnchor());select(n);after();n.scrollIntoView({block:"center"})};
+$("addText").onclick=function(){snap();var n=ins('<section class="block"><div class="wrap"><h2>Новий розділ</h2><div class="prose"><p>Текст розділу. Клацніть у режимі «Текст» і друкуйте.</p></div></div></section>',secAnchor());select(n);after();n.scrollIntoView({block:"center"})};
+$("addPic").onclick=function(){snap();var n=ins('<section class="block"><div class="wrap"><div class="two"><div><h2>Заголовок</h2></div><div class="prose"><p>Текст поруч із зображенням.</p></div></div><p style="margin-top:24px"><img class="portrait" src="img/portrait.jpg" alt="Опис зображення" width="800" height="800"></p></div></section>',secAnchor());select(n);after();n.scrollIntoView({block:"center"})};
+
+/* ---------- посилання ---------- */
+var editA=null;
+function editLink(a){editA=a;$("lText").value=a.textContent.trim();$("lHref").value=a.getAttribute("href")||"";$("lBlank").checked=a.target==="_blank";$("dLink").showModal()}
+$("lCancel").onclick=function(){$("dLink").close()};
+$("lOk").onclick=function(){
+  if(!editA)return;snap();var h=$("lHref").value.trim();
+  if(h&&!/^(https?:|mailto:|tel:|#|\/|\.|[\w-]+\.html)/i.test(h)&&/\./.test(h))h="https://"+h;
+  editA.setAttribute("href",h||"#");
+  if($("lText").value.trim()!==editA.textContent.trim())editA.textContent=$("lText").value.trim();
+  if($("lBlank").checked){editA.target="_blank";editA.rel="noopener"}else{editA.removeAttribute("target");editA.removeAttribute("rel")}
+  $("dLink").close();after();
+};
+
+/* ---------- зображення ---------- */
+var editI=null,newFile=null;
+function editImage(im){editI=im;newFile=null;$("iFile").value="";$("iPrev").src=im.currentSrc||im.src;$("iAlt").value=im.getAttribute("alt")||"";$("dImg").showModal()}
+$("iCancel").onclick=function(){$("dImg").close()};
+$("iFile").onchange=function(){var f=this.files[0];if(!f)return;newFile=f;$("iPrev").src=URL.createObjectURL(f)};
+function shrink(f){
+  return new Promise(function(res,rej){
+    var u=URL.createObjectURL(f),im=new Image();
+    im.onload=function(){
+      var m=1600,k=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement("canvas");
+      c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
+      var png=f.type==="image/png";
+      var g=c.getContext("2d");if(!png){g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height)}g.drawImage(im,0,0,c.width,c.height);
+      var url=c.toDataURL(png?"image/png":"image/jpeg",.86);URL.revokeObjectURL(u);res({url:url,b64:url.split(",")[1],ext:png?".png":".jpg",w:c.width,h:c.height});
+    };im.onerror=function(){rej(new Error("Не вдалося прочитати зображення"))};im.src=u;
+  });
+}
+$("iOk").onclick=function(){
+  if(!editI)return;var im=editI;
+  function done(){im.setAttribute("alt",$("iAlt").value);$("dImg").close();after()}
+  if(!newFile){snap();done();return}
+  shrink(newFile).then(function(r){
+    snap();var name=(newFile.name||"photo").replace(/\.[^.]*$/,"").replace(/[^a-zA-Z0-9]+/g,"-").replace(/^-+|-+$/g,"").toLowerCase()||"photo";
+    var path="img/uploads/"+Date.now()+"-"+name+r.ext;uploads[path]=r.b64;
+    im.removeAttribute("srcset");im.setAttribute("src",r.url);im.setAttribute("data-adm-path",path);im.setAttribute("width",r.w);im.setAttribute("height",r.h);done();
+  }).catch(function(e){toast(e.message)});
+};
+
+/* ---------- властивості сторінки ---------- */
+$("btnProps").onclick=function(){var d=docOf();if(!d)return;$("pTitle").value=d.title;var m=d.querySelector('meta[name="description"]');$("pDesc").value=m?m.content:"";$("dProps").showModal()};
+$("pCancel").onclick=function(){$("dProps").close()};
+$("pOk").onclick=function(){
+  var d=docOf();d.title=$("pTitle").value;
+  function meta(sel,attr,val){var m=d.querySelector(sel);if(!m&&attr==="name"){m=d.createElement("meta");m.setAttribute("name","description");d.head.appendChild(m)}if(m)m.setAttribute("content",val)}
+  meta('meta[name="description"]',"name",$("pDesc").value);meta('meta[property="og:title"]',"x",$("pTitle").value);meta('meta[property="og:description"]',"x",$("pDesc").value);
+  $("dProps").close();setDirty(true);
+};
+
+/* ---------- збереження ---------- */
+function serialize(d){
+  var c=d.documentElement.cloneNode(true);
+  [].forEach.call(c.querySelectorAll("#adm-style,base[data-adm]"),function(e){e.parentNode.removeChild(e)});
+  [].forEach.call(c.querySelectorAll("[contenteditable]"),function(e){e.removeAttribute("contenteditable")});
+  [].forEach.call(c.querySelectorAll(".adm-sel,.adm-hov"),function(e){e.classList.remove("adm-sel","adm-hov");if(!e.getAttribute("class"))e.removeAttribute("class")});
+  var b=c.querySelector("body");if(b){b.className=b.className.replace(/\badm-\w+/g,"").trim();if(!b.className)b.removeAttribute("class")}
+  [].forEach.call(c.querySelectorAll("img[data-adm-path]"),function(i){i.setAttribute("src",i.getAttribute("data-adm-path"));i.removeAttribute("data-adm-path")});
+  return "<!doctype html>\n"+c.outerHTML+"\n";
+}
+$("btnSave").onclick=function(){
+  if(!ready()||!curPath)return;var d=docOf();clearSel();
+  var html=serialize(d),files=[{path:curPath,text:html}];
+  Object.keys(uploads).forEach(function(p){if(html.indexOf(p)>=0)files.push({path:p,b64:uploads[p]})});
+  $("btnSave").disabled=true;status("Зберігаю…");
+  commit(files,"Адмінка: оновлено "+curPath).then(function(){
+    uploads={};setDirty(false);status("");toast("Збережено. Зміни з'являться на сайті приблизно за 1–2 хвилини.",6000);
+  }).catch(function(e){$("btnSave").disabled=false;status("Помилка: "+e.message);toast("Не вдалося зберегти: "+e.message,8000)});
+};
+
+/* ---------- нова / видалення сторінки ---------- */
+function getText(p){return gh("/contents/"+p.split("/").map(encodeURIComponent).join("/")+"?ref="+encodeURIComponent(cfg.branch),{raw:true})}
+function navOf(doc){return doc.querySelector("nav")}
+$("btnNewPage").onclick=function(){if(!ready())return;if(dirty){toast("Спершу збережіть зміни на поточній сторінці.");return}$("nTitle").value="";$("nSlug").value="";$("nMsg").textContent="";$("dNew").showModal()};
+$("nCancel").onclick=function(){$("dNew").close()};
+$("nTitle").oninput=function(){var m={"а":"a","б":"b","в":"v","г":"h","ґ":"g","д":"d","е":"e","є":"ie","ж":"zh","з":"z","и":"y","і":"i","ї":"i","й":"i","к":"k","л":"l","м":"m","н":"n","о":"o","п":"p","р":"r","с":"s","т":"t","у":"u","ф":"f","х":"kh","ц":"ts","ч":"ch","ш":"sh","щ":"shch","ь":"","ю":"iu","я":"ia"};
+  $("nSlug").value=this.value.toLowerCase().split("").map(function(c){return m[c]!==undefined?m[c]:c}).join("").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"")};
+$("nOk").onclick=function(){
+  var title=$("nTitle").value.trim(),slug=$("nSlug").value.trim().toLowerCase();
+  if(!title){$("nMsg").textContent="Введіть назву.";return}
+  if(!/^[a-z0-9-]+$/.test(slug)){$("nMsg").textContent="Ім'я файла: лише латиниця, цифри й дефіс.";return}
+  var file=slug+".html";if(pageList.indexOf(file)>=0||file==="admin.html"){$("nMsg").textContent="Така сторінка вже є.";return}
+  $("nMsg").textContent="Створюю…";
+  var tmplPath=pageList.indexOf("links.html")>=0?"links.html":pageList[0];
+  var all={};
+  Promise.all(pageList.map(function(p){return getText(p).then(function(t){all[p]=t})})).then(function(){
+    var P=new DOMParser(),files=[];
+    pageList.forEach(function(p){
+      var doc=P.parseFromString(all[p],"text/html"),nav=navOf(doc);if(!nav)return;
+      var a=doc.createElement("a");a.href=file;a.textContent=title;nav.appendChild(a);
+      files.push({path:p,text:"<!doctype html>\n"+doc.documentElement.outerHTML+"\n"});
+    });
+    var nd=P.parseFromString(all[tmplPath],"text/html"),main=nd.querySelector("main");
+    var suffix=(nd.title.split(" — ")[1])||"";nd.title=title+(suffix?" — "+suffix:"");
+    var dm=nd.querySelector('meta[name="description"]');if(dm)dm.setAttribute("content",title);
+    [].forEach.call(nd.querySelectorAll('meta[property="og:title"]'),function(m){m.setAttribute("content",nd.title)});
+    [].forEach.call(nd.querySelectorAll('meta[property="og:description"]'),function(m){m.setAttribute("content",title)});
+    [].forEach.call(nd.querySelectorAll("nav [aria-current]"),function(e){e.removeAttribute("aria-current")});
+    [].forEach.call(nd.querySelectorAll("nav a"),function(e){if(e.getAttribute("href")===file)e.setAttribute("aria-current","page")});
+    main.innerHTML='<section class="page-head"><div class="wrap"><h1></h1><p class="lead">Короткий опис сторінки.</p></div></section><section class="block"><div class="wrap"><h2>Новий розділ</h2><div class="grid">'+CARD+'</div></div></section>';
+    main.querySelector("h1").textContent=title;
+    var np=files.filter(function(f){return f.path===tmplPath})[0];
+    files=files.filter(function(f){return f.path!==tmplPath}).concat(np?[np]:[]);
+    files.push({path:file,text:"<!doctype html>\n"+nd.documentElement.outerHTML+"\n"});
+    return commit(files,"Адмінка: нова сторінка "+file);
+  }).then(function(){$("dNew").close();toast("Сторінку створено. Вона з'явиться на сайті за 1–2 хвилини.",6000);return loadPages()}).then(function(){openPage(file)}).catch(function(e){$("nMsg").textContent="Помилка: "+e.message});
+};
+$("btnDelPage").onclick=function(){
+  if(!curPath||curPath==="index.html"||!ready())return;
+  if(dirty&&!confirm("Незбережені зміни буде втрачено. Продовжити?"))return;
+  if(!confirm("Видалити сторінку "+curPath+" та пункт меню?\nЦе можна скасувати лише через історію GitHub."))return;
+  var del=curPath,all={},P=new DOMParser();status("Видаляю…");
+  var rest=pageList.filter(function(p){return p!==del});
+  Promise.all(rest.map(function(p){return getText(p).then(function(t){all[p]=t})})).then(function(){
+    var files=[{path:del,del:true}];
+    rest.forEach(function(p){
+      var doc=P.parseFromString(all[p],"text/html"),nav=navOf(doc),ch=false;if(!nav)return;
+      [].forEach.call(nav.querySelectorAll("a"),function(a){if(a.getAttribute("href")===del){a.parentNode.removeChild(a);ch=true}});
+      if(ch)files.push({path:p,text:"<!doctype html>\n"+doc.documentElement.outerHTML+"\n"});
+    });
+    return commit(files,"Адмінка: видалено сторінку "+del);
+  }).then(function(){curPath=null;dirty=false;$("fr").hidden=true;$("empty").hidden=false;setDirty(false);toast("Сторінку видалено.");return loadPages()}).catch(function(e){status("Помилка: "+e.message)});
+};
+
+window.__adm={serialize:serialize,cfg:function(){return cfg}};
+})();
+</script>
+</body>
+</html>
