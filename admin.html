@@ -47,6 +47,19 @@ dialog h2{margin:0 0 6px;font-size:20px;color:var(--navy)}
 .row{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
 dialog img.prev{max-width:100%;max-height:200px;display:block;margin:8px 0;border:1px solid var(--line)}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:8px;max-width:90vw;z-index:50}
+aside{width:300px}#app{grid-template-columns:300px 1fr}
+.tt select,.tt input[type=number],.ip select,.ip input[type=text]{width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:6px;font:inherit;background:#fff}
+.tt .g2,.ip .g2{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+.tt .g4,.ip .g3{display:grid;gap:6px;margin-top:6px}
+.tt .g4{grid-template-columns:repeat(4,minmax(0,1fr))}.ip .g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tt button,.ip button{padding:6px 4px;font-size:14px}
+.tt label,.ip label{font-size:13px;margin:10px 0 3px}
+.sw{display:flex;gap:4px;align-items:center}.sw i{width:22px;height:22px;border-radius:50%;border:1px solid #9aa7b4;cursor:pointer;display:block}
+.tt input[type=color]{width:100%;height:34px;padding:2px;border:1px solid var(--line);border-radius:6px;background:#fff}
+.ip input[type=range]{width:100%}
+.ip img.pv{max-width:100%;max-height:90px;display:block;margin:6px 0;border:1px solid var(--line)}
+dialog#dCrop{max-width:760px}
+#cvs{max-width:100%;display:block;margin:10px auto;touch-action:none;cursor:crosshair;background:#222}
 @media(max-width:800px){#app{grid-template-columns:1fr;grid-template-rows:auto auto 1fr;height:auto}aside{border-right:0;border-bottom:1px solid var(--line)}main.ws{height:80vh}header.top{grid-column:1}}
 </style>
 </head>
@@ -86,6 +99,43 @@ dialog img.prev{max-width:100%;max-height:200px;display:block;margin:8px 0;borde
       <button data-mode="image">🖼 Зображення</button>
     </div>
     <div id="modeHelp" class="hint" style="margin-top:8px"></div>
+    <div id="textTools" class="tt">
+      <h3>Форматування тексту</h3>
+      <div class="hint">Виділіть слова на сторінці й оберіть дію. Без виділення зміна застосується до всього рядка або абзацу.</div>
+      <label>Шрифт</label>
+      <select id="tFont"><option value="">Як на сайті</option><option value="'Literata',Georgia,serif">Literata (заголовки)</option><option value="'Onest',system-ui,sans-serif">Onest (основний)</option><option value="Georgia,serif">Georgia</option><option value="'Times New Roman',serif">Times New Roman</option><option value="Arial,Helvetica,sans-serif">Arial</option><option value="Verdana,sans-serif">Verdana</option><option value="Calibri,Carlito,sans-serif">Calibri</option><option value="'Courier New',monospace">Courier New</option></select>
+      <label>Розмір, px</label>
+      <div class="g2"><select id="tSize"><option value="">—</option><option>12</option><option>14</option><option>16</option><option>18</option><option>20</option><option>24</option><option>28</option><option>32</option><option>40</option><option>48</option><option>56</option><option>64</option></select><input type="number" id="tSizeN" min="8" max="160" placeholder="свій"></div>
+      <label>Колір</label>
+      <div class="g2"><input type="color" id="tColor" value="#14212b"><div class="sw" id="tSw"><i style="background:#0f3d6e" data-c="#0f3d6e"></i><i style="background:#f2b705" data-c="#f2b705"></i><i style="background:#14212b" data-c="#14212b"></i><i style="background:#2a7262" data-c="#2a7262"></i><i style="background:#ffffff" data-c="#ffffff"></i><i style="background:#b3261e" data-c="#b3261e"></i></div></div>
+      <div class="g4"><button data-cmd="bold" title="Жирний"><b>Ж</b></button><button data-cmd="italic" title="Курсив"><i>К</i></button><button data-cmd="underline" title="Підкреслений"><u>П</u></button><button id="tUp" title="Великі літери">АА</button></div>
+      <div class="g4"><button data-al="left" title="Ліворуч">⇤</button><button data-al="center" title="По центру">↔</button><button data-al="right" title="Праворуч">⇥</button><button data-al="justify" title="За шириною">☰</button></div>
+      <label>Міжрядковий інтервал</label>
+      <select id="tLh"><option value="">—</option><option>1</option><option>1.15</option><option>1.3</option><option>1.5</option><option>1.7</option><option>2</option><option>2.5</option></select>
+      <label>Міжлітерний інтервал</label>
+      <select id="tLs"><option value="">—</option><option value="-0.02em">Тісніше</option><option value="0">Звичайний</option><option value="0.03em">Трохи ширше</option><option value="0.08em">Ширше</option><option value="0.15em">Дуже широкий</option></select>
+      <div class="g2"><button id="tClear">Очистити формат</button><button id="tUndo">↶ Скасувати</button></div>
+    </div>
+    <div id="imgTools" class="ip" hidden>
+      <h3>Зображення</h3>
+      <div id="ipNone" class="hint">Клацніть зображення на сторінці.</div>
+      <div id="ipPanel" hidden>
+        <img class="pv" id="ipPrev" alt="">
+        <button id="ipReplace" style="width:100%">Замінити файлом…</button>
+        <button id="ipCrop" style="width:100%;margin-top:6px">Обрізати / повернути…</button>
+        <input type="file" id="ipFile" accept="image/*" hidden>
+        <label>Ширина: <b id="ipWv"></b></label><input type="range" id="ipW" min="10" max="100" step="1">
+        <label>Вирівнювання</label>
+        <div class="g3"><button data-ia="left">⇤ Ліворуч</button><button data-ia="center">↔ Центр</button><button data-ia="right">Праворуч ⇥</button></div>
+        <label>Скруглення кутів: <b id="ipRv"></b></label><input type="range" id="ipR" min="0" max="60" step="1">
+        <label>Як показувати в рамці</label>
+        <select id="ipFit"><option value="">Як є</option><option value="cover">Заповнити рамку (обрізає краї)</option><option value="contain">Вписати цілком</option></select>
+        <label>Зсув по горизонталі: <b id="ipXv"></b></label><input type="range" id="ipX" min="0" max="100" step="1">
+        <label>Зсув по вертикалі: <b id="ipYv"></b></label><input type="range" id="ipY" min="0" max="100" step="1">
+        <label>Опис (alt)</label><input type="text" id="ipAlt">
+        <button id="ipReset" style="width:100%;margin-top:10px">Скинути розмір і вигляд</button>
+      </div>
+    </div>
     <div id="blockOps" hidden>
       <h3>Вибраний блок</h3>
       <div class="ops two">
@@ -130,12 +180,15 @@ dialog img.prev{max-width:100%;max-height:200px;display:block;margin:8px 0;borde
   <div class="row"><button id="lCancel">Скасувати</button><button class="primary" id="lOk">Застосувати</button></div>
 </dialog>
 
-<dialog id="dImg">
-  <h2>Зображення</h2>
-  <img class="prev" id="iPrev" alt="">
-  <label>Нове зображення</label><input type="file" id="iFile" accept="image/*">
-  <label>Опис (alt)</label><input type="text" id="iAlt">
-  <div class="row"><button id="iCancel">Скасувати</button><button class="primary" id="iOk">Застосувати</button></div>
+<dialog id="dCrop">
+  <h2>Обрізання та поворот</h2>
+  <div class="hint">Проведіть мишею по зображенню, щоб виділити потрібну частину. Виділення можна пересувати та міняти за кутами.</div>
+  <canvas id="cvs"></canvas>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+    <select id="cAspect" style="padding:6px 8px;border:1px solid var(--line);border-radius:6px"><option value="0">Довільні пропорції</option><option value="1">1 : 1</option><option value="1.3333">4 : 3</option><option value="1.5">3 : 2</option><option value="1.7778">16 : 9</option><option value="0.75">3 : 4</option><option value="0.6667">2 : 3</option></select>
+    <button id="cRotL">⟲ 90°</button><button id="cRotR">⟳ 90°</button><button id="cFlip">⇋ Дзеркально</button><button id="cReset">Скинути</button>
+  </div>
+  <div class="row"><button id="cCancel">Скасувати</button><button class="primary" id="cOk">Застосувати</button></div>
 </dialog>
 
 <dialog id="dProps">
@@ -249,12 +302,12 @@ window.addEventListener("beforeunload",function(e){if(dirty){e.preventDefault();
 $("btnRevert").onclick=function(){if(confirm("Скасувати всі незбережені зміни на цій сторінці?")){dirty=false;openPage(curPath)}};
 
 /* ---------- режими ---------- */
-var HELP={text:"Клацніть у будь-який текст і друкуйте. Enter — новий рядок.",block:"Клацніть блок (картку, розділ), потім змініть порядок, дублюйте, видаліть або додайте новий.",link:"Клацніть посилання чи кнопку, щоб змінити текст і адресу.",image:"Клацніть зображення, щоб замінити його файлом із комп'ютера."};
+var HELP={text:"Клацніть у текст і друкуйте. Щоб змінити вигляд, виділіть слова й скористайтеся панеллю нижче.",block:"Клацніть блок (картку, розділ), потім змініть порядок, дублюйте, видаліть або додайте новий.",link:"Клацніть посилання чи кнопку, щоб змінити текст і адресу.",image:"Клацніть зображення: змініть розмір, обріжте, поверніть чи замініть файлом."};
 var TEXT_SEL="h1,h2,h3,h4,h5,h6,p,li,dt,dd,figcaption,td,th,blockquote,.tag,.label,.num,.btn,summary,.sub,.why,a,.brand";
 var BLOCK_SEL=".card,.book,.slide,.row,.tlist li,.award,.numbers-in>div,.facts>div,.creed>*,main>section,main>span+section";
 function setMode(m){
   mode=m;[].forEach.call(document.querySelectorAll("#modes button"),function(b){b.classList.toggle("on",b.dataset.mode===m)});
-  $("modeHelp").textContent=HELP[m];$("blockOps").hidden=(m!=="block"&&m!=="link");
+  $("modeHelp").textContent=HELP[m];$("blockOps").hidden=(m!=="block"&&m!=="link");$("textTools").hidden=(m!=="text");$("imgTools").hidden=(m!=="image");if(m!=="image")clearImg();
   if(m!=="block")clearSel();
   var d=docOf();if(d)applyMode(d);
 }
@@ -281,10 +334,11 @@ function prepare(d){
     if(t.closest("a"))e.preventDefault();
     if(mode==="block"){e.preventDefault();var b=t.closest(BLOCK_SEL);select(b)}
     else if(mode==="link"){e.preventDefault();var a=t.closest("a");if(a)editLink(a);else{var bb=t.closest(BLOCK_SEL);if(bb)select(bb)}}
-    else if(mode==="image"){var im=t.closest("img");if(im){e.preventDefault();editImage(im)}}
+    else if(mode==="image"){var im=t.closest("img");if(im){e.preventDefault();selectImage(im)}}
   },true);
   d.addEventListener("submit",function(e){e.preventDefault()},true);
   d.addEventListener("input",function(){setDirty(true)});
+  d.addEventListener("selectionchange",function(){var sl=d.getSelection();if(!sl||!sl.rangeCount)return;var r=sl.getRangeAt(0),n=r.commonAncestorContainer,el=n.nodeType===1?n:n.parentElement,ed=el&&el.closest("[contenteditable=true]");if(ed){lastEl=ed;lastRange=r.cloneRange()}});
   d.addEventListener("mouseover",function(e){if(mode!=="block")return;var b=e.target.closest(BLOCK_SEL);[].forEach.call(d.querySelectorAll(".adm-hov"),function(x){x.classList.remove("adm-hov")});if(b&&b!==sel)b.classList.add("adm-hov")});
   d.addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target.matches&&e.target.matches("a[contenteditable],.btn,h1,h2,h3,.tag,.num")){e.preventDefault()}});
   applyMode(d);
@@ -297,7 +351,7 @@ function pathOf(el){var d=docOf(),p=[];while(el&&el!==d.body){var i=0,x=el;while
 function snap(){var d=docOf();if(!d)return;if(sel)sel.classList.remove("adm-sel");[].forEach.call(d.querySelectorAll("[contenteditable],.adm-hov"),function(e){e.removeAttribute("contenteditable");e.classList.remove("adm-hov")});undo.push(d.body.innerHTML);if(undo.length>25)undo.shift();if(sel)sel.classList.add("adm-sel")}
 function need(){if(!sel){toast("Спершу клацніть блок.");return false}return true}
 function after(){setDirty(true);var d=docOf();applyMode(d)}
-$("opUndo").onclick=function(){var d=docOf();if(!d||!undo.length){toast("Немає що скасовувати.");return}d.body.innerHTML=undo.pop();sel=null;after()};
+$("opUndo").onclick=function(){var d=docOf();if(!d||!undo.length){toast("Немає що скасовувати.");return}d.body.innerHTML=undo.pop();sel=null;selImg=null;$("ipPanel").hidden=true;$("ipNone").hidden=false;after()};
 $("opUp").onclick=function(){if(!need())return;var p=sel.previousElementSibling;if(!p||p.tagName==="SCRIPT"){toast("Вище нікуди.");return}var s=sel;snap();s.parentNode.insertBefore(s,s.previousElementSibling);select(s);after()};
 $("opDown").onclick=function(){if(!need())return;var n=sel.nextElementSibling;if(!n){toast("Нижче нікуди.");return}snap();var s=sel;s.parentNode.insertBefore(s.nextElementSibling,s);select(s);after()};
 $("opDup").onclick=function(){if(!need())return;snap();var c=sel.cloneNode(true);c.classList.remove("adm-sel");sel.parentNode.insertBefore(c,sel.nextSibling);select(c);after()};
@@ -345,32 +399,135 @@ $("lOk").onclick=function(){
   $("dLink").close();after();
 };
 
-/* ---------- зображення ---------- */
-var editI=null,newFile=null;
-function editImage(im){editI=im;newFile=null;$("iFile").value="";$("iPrev").src=im.currentSrc||im.src;$("iAlt").value=im.getAttribute("alt")||"";$("dImg").showModal()}
-$("iCancel").onclick=function(){$("dImg").close()};
-$("iFile").onchange=function(){var f=this.files[0];if(!f)return;newFile=f;$("iPrev").src=URL.createObjectURL(f)};
-function shrink(f){
-  return new Promise(function(res,rej){
-    var u=URL.createObjectURL(f),im=new Image();
-    im.onload=function(){
-      var m=1600,k=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement("canvas");
-      c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
-      var png=f.type==="image/png";
-      var g=c.getContext("2d");if(!png){g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height)}g.drawImage(im,0,0,c.width,c.height);
-      var url=c.toDataURL(png?"image/png":"image/jpeg",.86);URL.revokeObjectURL(u);res({url:url,b64:url.split(",")[1],ext:png?".png":".jpg",w:c.width,h:c.height});
-    };im.onerror=function(){rej(new Error("Не вдалося прочитати зображення"))};im.src=u;
-  });
+/* ---------- форматування тексту ---------- */
+var lastEl=null,lastRange=null;
+function restore(){
+  var d=docOf();if(!d||!lastEl||!lastEl.isConnected){toast("Спершу клацніть у текст на сторінці й виділіть потрібне.");return false}
+  d.defaultView.focus();lastEl.focus({preventScroll:true});
+  if(lastRange){var s=d.getSelection();s.removeAllRanges();s.addRange(lastRange)}
+  return true;
 }
-$("iOk").onclick=function(){
-  if(!editI)return;var im=editI;
-  function done(){im.setAttribute("alt",$("iAlt").value);$("dImg").close();after()}
-  if(!newFile){snap();done();return}
-  shrink(newFile).then(function(r){
-    snap();var name=(newFile.name||"photo").replace(/\.[^.]*$/,"").replace(/[^a-zA-Z0-9]+/g,"-").replace(/^-+|-+$/g,"").toLowerCase()||"photo";
-    var path="img/uploads/"+Date.now()+"-"+name+r.ext;uploads[path]=r.b64;
-    im.removeAttribute("srcset");im.setAttribute("src",r.url);im.setAttribute("data-adm-path",path);im.setAttribute("width",r.w);im.setAttribute("height",r.h);done();
-  }).catch(function(e){toast(e.message)});
+function blockEl(){var e=lastEl,w=e.ownerDocument.defaultView;while(e.parentElement&&w.getComputedStyle(e).display==="inline")e=e.parentElement;return e}
+function inline(prop,val){
+  if(!restore())return;var d=docOf(),r=lastRange;
+  if(!r||r.collapsed){var b=blockEl();b.style.setProperty(prop,val);setDirty(true);return}
+  d.execCommand("styleWithCSS",false,false);d.execCommand("fontSize",false,"7");
+  var fs=[].slice.call(lastEl.querySelectorAll('font[size="7"]')),spans=[];
+  fs.forEach(function(f){var sp=d.createElement("span");sp.style.setProperty(prop,val);while(f.firstChild)sp.appendChild(f.firstChild);f.parentNode.replaceChild(sp,f);spans.push(sp)});
+  if(spans.length){var nr=d.createRange();nr.setStartBefore(spans[0]);nr.setEndAfter(spans[spans.length-1]);var sl=d.getSelection();sl.removeAllRanges();sl.addRange(nr);lastRange=nr.cloneRange()}
+  setDirty(true);
+}
+function blockStyle(prop,val){if(!restore())return;var b=blockEl();if(val===""||val==null)b.style.removeProperty(prop);else b.style.setProperty(prop,val);setDirty(true)}
+function cmd(name,val,css){if(!restore())return;var d=docOf();d.execCommand("styleWithCSS",false,!!css);d.execCommand(name,false,val||null);setDirty(true)}
+[].forEach.call(document.querySelectorAll("#textTools button,#imgTools button"),function(b){b.addEventListener("mousedown",function(e){e.preventDefault()})});
+$("tFont").onchange=function(){if(this.value)inline("font-family",this.value);else blockStyle("font-family","")};
+$("tSize").onchange=function(){if(this.value){inline("font-size",this.value+"px");$("tSizeN").value=""}};
+$("tSizeN").onchange=function(){var v=+this.value;if(v>=8&&v<=160){inline("font-size",v+"px");$("tSize").value=""}};
+$("tColor").oninput=function(){cmd("foreColor",this.value,true)};
+[].forEach.call(document.querySelectorAll("#tSw i"),function(i){i.onmousedown=function(e){e.preventDefault()};i.onclick=function(){$("tColor").value=i.dataset.c;cmd("foreColor",i.dataset.c,true)}});
+[].forEach.call(document.querySelectorAll("#textTools [data-cmd]"),function(b){b.onclick=function(){cmd(b.dataset.cmd,null,false)}});
+[].forEach.call(document.querySelectorAll("#textTools [data-al]"),function(b){b.onclick=function(){blockStyle("text-align",b.dataset.al)}});
+$("tLh").onchange=function(){if(this.value)blockStyle("line-height",this.value)};
+$("tLs").onchange=function(){if(this.value!=="")blockStyle("letter-spacing",this.value)};
+var upOn=false;$("tUp").onclick=function(){if(!restore())return;var b=blockEl();b.style.textTransform=b.style.textTransform==="uppercase"?"":"uppercase";setDirty(true)};
+$("tClear").onclick=function(){if(!restore())return;var d=docOf();d.execCommand("removeFormat");var b=blockEl();b.removeAttribute("style");[].forEach.call(b.querySelectorAll("[style]"),function(e){e.removeAttribute("style")});setDirty(true)};
+$("tUndo").onclick=function(){var d=docOf();if(d){d.defaultView.focus();d.execCommand("undo")}};
+
+/* ---------- зображення ---------- */
+var selImg=null,cropImg=null;
+function clearImg(){if(selImg){selImg.classList.remove("adm-sel");selImg=null}$("ipPanel").hidden=true;$("ipNone").hidden=false}
+function selectImage(im){
+  clearImg();selImg=im;im.classList.add("adm-sel");$("ipNone").hidden=true;$("ipPanel").hidden=false;
+  $("ipPrev").src=im.currentSrc||im.src;$("ipAlt").value=im.getAttribute("alt")||"";
+  var st=im.style,par=im.parentElement,pw=Math.max(1,par?par.clientWidth:im.width);
+  var w=/%$/.test(st.width)?parseFloat(st.width):Math.min(100,Math.round(im.getBoundingClientRect().width/pw*100));
+  $("ipW").value=Math.max(10,w||100);$("ipWv").textContent=$("ipW").value+"%";
+  var r=parseFloat(st.borderRadius)||0;$("ipR").value=r;$("ipRv").textContent=r+" px";
+  $("ipFit").value=st.objectFit||"";
+  var pos=(st.objectPosition||"50% 50%").match(/(-?[\d.]+)%\s+(-?[\d.]+)%/);var x=pos?+pos[1]:50,y=pos?+pos[2]:50;
+  $("ipX").value=x;$("ipXv").textContent=x+"%";$("ipY").value=y;$("ipYv").textContent=y+"%";
+}
+function onImg(fn){return function(){if(!selImg)return;fn.call(this,selImg);setDirty(true)}}
+["ipW","ipR","ipX","ipY"].forEach(function(id){$(id).addEventListener("pointerdown",function(){snap()});$(id).addEventListener("keydown",function(){snap()})});
+$("ipFit").addEventListener("focus",function(){snap()});
+$("ipAlt").addEventListener("focus",function(){snap()});
+$("ipW").oninput=onImg(function(im){$("ipWv").textContent=this.value+"%";im.style.width=this.value+"%";im.style.maxWidth="100%";if(!im.style.objectFit)im.style.height="auto"});
+$("ipR").oninput=onImg(function(im){$("ipRv").textContent=this.value+" px";im.style.borderRadius=this.value+"px"});
+$("ipFit").onchange=onImg(function(im){var v=this.value;if(v){if(!im.style.height||im.style.height==="auto")im.style.height=Math.round(im.getBoundingClientRect().height)+"px";im.style.objectFit=v}else{im.style.objectFit="";im.style.objectPosition="";if(im.style.height&&im.style.height!=="auto")im.style.height="auto"}});
+function pos(im){$("ipXv").textContent=$("ipX").value+"%";$("ipYv").textContent=$("ipY").value+"%";im.style.objectPosition=$("ipX").value+"% "+$("ipY").value+"%"}
+$("ipX").oninput=onImg(function(im){if(!im.style.objectFit){im.style.height=Math.round(im.getBoundingClientRect().height)+"px";im.style.objectFit="cover";$("ipFit").value="cover"}pos(im)});
+$("ipY").oninput=$("ipX").oninput;
+$("ipAlt").oninput=onImg(function(im){im.setAttribute("alt",this.value)});
+[].forEach.call(document.querySelectorAll("#imgTools [data-ia]"),function(b){b.onclick=onImg(function(im){snap();im.style.display="block";var a=b.dataset.ia;im.style.margin=a==="center"?"0 auto":a==="right"?"0 0 0 auto":"0 auto 0 0"})});
+$("ipReset").onclick=onImg(function(im){snap();im.removeAttribute("style");selectImage(im)});
+function newAsset(im,url,b64,ext,w,h,base){
+  snap();var name=(base||"photo").replace(/\.[^.]*$/,"").replace(/[^a-zA-Z0-9]+/g,"-").replace(/^-+|-+$/g,"").toLowerCase()||"photo";
+  var path="img/uploads/"+Date.now()+"-"+name+ext;uploads[path]=b64;
+  im.removeAttribute("srcset");im.setAttribute("src",url);im.setAttribute("data-adm-path",path);im.setAttribute("width",w);im.setAttribute("height",h);
+  setDirty(true);selectImage(im);
+}
+function shrinkCanvas(c,png){
+  var m=1600,k=Math.min(1,m/Math.max(c.width,c.height)),o=document.createElement("canvas");o.width=Math.max(1,Math.round(c.width*k));o.height=Math.max(1,Math.round(c.height*k));
+  var g=o.getContext("2d");if(!png){g.fillStyle="#fff";g.fillRect(0,0,o.width,o.height)}g.drawImage(c,0,0,o.width,o.height);
+  var url=o.toDataURL(png?"image/png":"image/jpeg",.86);return{url:url,b64:url.split(",")[1],ext:png?".png":".jpg",w:o.width,h:o.height};
+}
+$("ipReplace").onclick=function(){$("ipFile").value="";$("ipFile").click()};
+$("ipFile").onchange=function(){
+  var f=this.files[0];if(!f||!selImg)return;var im=selImg,u=URL.createObjectURL(f),el=new Image();
+  el.onload=function(){var c=document.createElement("canvas");c.width=el.naturalWidth;c.height=el.naturalHeight;c.getContext("2d").drawImage(el,0,0);URL.revokeObjectURL(u);
+    var r=shrinkCanvas(c,f.type==="image/png");newAsset(im,r.url,r.b64,r.ext,r.w,r.h,f.name)};
+  el.onerror=function(){toast("Не вдалося прочитати зображення")};el.src=u;
+};
+/* обрізання */
+var cr={wc:null,rect:null,drag:null,sc:1,png:false,name:"photo"};
+$("ipCrop").onclick=function(){
+  if(!selImg)return;var im=selImg,src=im.currentSrc||im.src,el=new Image();
+  el.onload=function(){var c=document.createElement("canvas");c.width=el.naturalWidth;c.height=el.naturalHeight;c.getContext("2d").drawImage(el,0,0);
+    cr.wc=c;cr.png=/^data:image\/png/.test(src)||/\.png(\?|#|$)/i.test(src);cr.name=(src.split("/").pop()||"photo").split("?")[0];cropImg=im;
+    cr.rect={x:0,y:0,w:c.width,h:c.height};$("cAspect").value="0";$("dCrop").showModal();renderCrop()};
+  el.onerror=function(){toast("Не вдалося відкрити зображення для обрізання")};el.src=src;
+};
+function renderCrop(){
+  var wc=cr.wc,cv=$("cvs"),maxW=Math.min(680,window.innerWidth*0.8),maxH=Math.max(220,window.innerHeight*0.5);
+  cr.sc=Math.min(1,maxW/wc.width,maxH/wc.height);cv.width=Math.round(wc.width*cr.sc);cv.height=Math.round(wc.height*cr.sc);
+  var g=cv.getContext("2d"),r=cr.rect,s=cr.sc;g.drawImage(wc,0,0,cv.width,cv.height);
+  g.fillStyle="rgba(0,0,0,.55)";g.fillRect(0,0,cv.width,r.y*s);g.fillRect(0,(r.y+r.h)*s,cv.width,cv.height-(r.y+r.h)*s);g.fillRect(0,r.y*s,r.x*s,r.h*s);g.fillRect((r.x+r.w)*s,r.y*s,cv.width-(r.x+r.w)*s,r.h*s);
+  g.strokeStyle="#fff";g.lineWidth=2;g.strokeRect(r.x*s,r.y*s,r.w*s,r.h*s);g.fillStyle="#f2b705";
+  [[r.x,r.y],[r.x+r.w,r.y],[r.x,r.y+r.h],[r.x+r.w,r.y+r.h]].forEach(function(p){g.fillRect(p[0]*s-6,p[1]*s-6,12,12)});
+}
+function cpos(e){var bb=$("cvs").getBoundingClientRect();return{x:(e.clientX-bb.left)/bb.width*cr.wc.width,y:(e.clientY-bb.top)/bb.height*cr.wc.height}}
+function clampPt(p){return{x:Math.max(0,Math.min(cr.wc.width,p.x)),y:Math.max(0,Math.min(cr.wc.height,p.y))}}
+function ratio(){return +$("cAspect").value||0}
+function fromAnchor(a,p){
+  p=clampPt(p);var k=ratio(),w=p.x-a.x,h=p.y-a.y;
+  if(k){var aw=Math.abs(w),ah=Math.abs(h);if(aw/k>ah)aw=ah*k;else ah=aw/k;w=(w<0?-1:1)*aw;h=(h<0?-1:1)*ah;
+    var mw=w<0?a.x:cr.wc.width-a.x,mh=h<0?a.y:cr.wc.height-a.y,f=Math.min(1,mw/Math.abs(w||1),mh/Math.abs(h||1));w*=f;h*=f}
+  return{x:Math.min(a.x,a.x+w),y:Math.min(a.y,a.y+h),w:Math.abs(w),h:Math.abs(h)};
+}
+$("cvs").addEventListener("pointerdown",function(e){
+  if(!cr.wc)return;this.setPointerCapture(e.pointerId);var p=cpos(e),r=cr.rect,t=14/cr.sc,corners=[[r.x,r.y,r.x+r.w,r.y+r.h],[r.x+r.w,r.y,r.x,r.y+r.h],[r.x,r.y+r.h,r.x+r.w,r.y],[r.x+r.w,r.y+r.h,r.x,r.y]];
+  for(var i=0;i<4;i++){if(Math.abs(p.x-corners[i][0])<t&&Math.abs(p.y-corners[i][1])<t){cr.drag={m:"anchor",a:{x:corners[i][2],y:corners[i][3]}};return}}
+  if(p.x>r.x&&p.x<r.x+r.w&&p.y>r.y&&p.y<r.y+r.h){cr.drag={m:"move",dx:p.x-r.x,dy:p.y-r.y};return}
+  cr.drag={m:"anchor",a:clampPt(p)};
+});
+$("cvs").addEventListener("pointermove",function(e){
+  if(!cr.drag)return;var p=cpos(e),d=cr.drag;
+  if(d.m==="move"){var r=cr.rect;cr.rect={x:Math.max(0,Math.min(cr.wc.width-r.w,p.x-d.dx)),y:Math.max(0,Math.min(cr.wc.height-r.h,p.y-d.dy)),w:r.w,h:r.h}}
+  else{var n=fromAnchor(d.a,p);if(n.w>2&&n.h>2)cr.rect=n}
+  renderCrop();
+});
+$("cvs").addEventListener("pointerup",function(){cr.drag=null});
+$("cAspect").onchange=function(){var k=ratio(),W=cr.wc.width,H=cr.wc.height;if(!k){return}var w=W,h=W/k;if(h>H){h=H;w=H*k}cr.rect={x:(W-w)/2,y:(H-h)/2,w:w,h:h};renderCrop()};
+function rot(dir){var c=document.createElement("canvas"),o=cr.wc;c.width=o.height;c.height=o.width;var g=c.getContext("2d");g.translate(c.width/2,c.height/2);g.rotate(dir*Math.PI/2);g.drawImage(o,-o.width/2,-o.height/2);cr.wc=c;cr.rect={x:0,y:0,w:c.width,h:c.height};renderCrop()}
+$("cRotL").onclick=function(){rot(-1)};$("cRotR").onclick=function(){rot(1)};
+$("cFlip").onclick=function(){var c=document.createElement("canvas"),o=cr.wc;c.width=o.width;c.height=o.height;var g=c.getContext("2d");g.translate(c.width,0);g.scale(-1,1);g.drawImage(o,0,0);cr.wc=c;renderCrop()};
+$("cReset").onclick=function(){cr.rect={x:0,y:0,w:cr.wc.width,h:cr.wc.height};$("cAspect").value="0";renderCrop()};
+$("cCancel").onclick=function(){$("dCrop").close()};
+$("cOk").onclick=function(){
+  var r=cr.rect,c=document.createElement("canvas");c.width=Math.max(1,Math.round(r.w));c.height=Math.max(1,Math.round(r.h));
+  c.getContext("2d").drawImage(cr.wc,r.x,r.y,r.w,r.h,0,0,c.width,c.height);
+  var o=shrinkCanvas(c,cr.png);$("dCrop").close();
+  if(cropImg){var im=cropImg;im.style.removeProperty("object-fit");im.style.removeProperty("object-position");newAsset(im,o.url,o.b64,o.ext,o.w,o.h,cr.name)}
 };
 
 /* ---------- властивості сторінки ---------- */
