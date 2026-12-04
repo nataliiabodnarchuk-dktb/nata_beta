@@ -250,7 +250,7 @@ function gh(path,opt){
   var h={"Accept":opt.raw?"application/vnd.github.raw+json":"application/vnd.github+json","Authorization":"Bearer "+cfg.token,"X-GitHub-Api-Version":"2022-11-28"};
   if(opt.body){h["Content-Type"]="application/json"}
   return fetch("https://api.github.com/repos/"+cfg.owner+"/"+cfg.repo+path,{method:opt.method||"GET",headers:h,body:opt.body?JSON.stringify(opt.body):undefined,cache:"no-store"}).then(function(r){
-    if(!r.ok)return r.text().then(function(t){var m=t;try{m=JSON.parse(t).message}catch(e){}throw new Error(r.status+" "+m)});
+    if(!r.ok)return r.text().then(function(t){var m=t;try{m=JSON.parse(t).message}catch(e){}if(r.status===403||r.status===404)m+=" — у токена немає права запису в цей репозиторій. Створіть токен заново: Repository access → Only select repositories → ваш сайт; Permissions → Repository permissions → Contents: Read and write (і Metadata: Read). Перевірте також Owner/Repo у налаштуваннях адмінки.";throw new Error(r.status+" "+m)});
     return opt.raw?r.text():r.json();
   });
 }
