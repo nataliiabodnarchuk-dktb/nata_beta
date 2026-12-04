@@ -60,6 +60,16 @@ aside{width:300px}#app{grid-template-columns:300px 1fr}
 .ip img.pv{max-width:100%;max-height:90px;display:block;margin:6px 0;border:1px solid var(--line)}
 dialog#dCrop{max-width:760px}
 #cvs{max-width:100%;display:block;margin:10px auto;touch-action:none;cursor:crosshair;background:#222}
+.modes button[data-mode=block]{grid-column:1/-1}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;margin:10px 0 4px}.tabs button{padding:6px 10px;font-size:14px}.tabs button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+dialog.big{max-width:640px;max-height:90vh;overflow:auto}
+dialog textarea,dialog select,dialog input[type=text],dialog input[type=number]{width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:6px;font:inherit;background:#fff}
+dialog textarea{min-height:80px;resize:vertical}
+dialog input[type=color]{width:100%;height:36px;padding:2px;border:1px solid var(--line);border-radius:6px;background:#fff}
+.cg{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}.cg label{font-size:13px;margin:8px 0 2px}
+.mrow{display:grid;grid-template-columns:1fr 1.3fr auto auto auto;gap:6px;margin-bottom:6px;align-items:center}.mrow button{padding:6px 9px}
+.chk{font-weight:400!important;display:flex;gap:8px;align-items:center}.chk input{width:auto!important}
+dialog img.pvw{max-width:100%;max-height:110px;display:block;margin:8px 0;border:1px solid var(--line);background:#eee}
 @media(max-width:800px){#app{grid-template-columns:1fr;grid-template-rows:auto auto 1fr;height:auto}aside{border-right:0;border-bottom:1px solid var(--line)}main.ws{height:80vh}header.top{grid-column:1}}
 </style>
 </head>
@@ -80,6 +90,8 @@ dialog#dCrop{max-width:760px}
     <button id="btnSave" class="primary" disabled>Зберегти на сайт</button>
     <button id="btnRevert" disabled>Скасувати зміни</button>
     <button id="btnProps" disabled>Властивості сторінки</button>
+    <button id="btnMenu">☰ Меню сайту</button>
+    <button id="btnStyle">🎨 Стилі</button>
     <button id="btnSettings">Підключення</button>
     <a href="index.html" target="_blank" rel="noopener" style="color:#fff;margin:0 6px">Відкрити сайт</a>
     <button id="btnLogout">Вийти</button>
@@ -94,7 +106,7 @@ dialog#dCrop{max-width:760px}
     <h3>Що редагувати</h3>
     <div class="modes" id="modes">
       <button data-mode="text" class="on">✎ Текст</button>
-      <button data-mode="block">▦ Блоки</button>
+      <button data-mode="block">▦ Блоки контенту</button>
       <button data-mode="link">🔗 Посилання</button>
       <button data-mode="image">🖼 Зображення</button>
     </div>
@@ -137,7 +149,7 @@ dialog#dCrop{max-width:760px}
       </div>
     </div>
     <div id="blockOps" hidden>
-      <h3>Вибраний блок</h3>
+      <h3>Вибраний блок контенту</h3>
       <div class="ops two">
         <button id="opUp">↑ Вище</button><button id="opDown">↓ Нижче</button>
         <button id="opDup">Дублювати</button><button id="opParent">Батьківський</button>
@@ -145,6 +157,7 @@ dialog#dCrop{max-width:760px}
       <div class="ops" style="margin-top:6px"><button id="opDel" class="danger">Видалити блок</button></div>
       <h3>Додати</h3>
       <div class="ops">
+        <button id="addIns" class="primary" style="width:100%">＋ Вставити: текст, зображення, код, Google…</button>
         <button id="addCard">+ Картка (у цей розділ)</button>
         <button id="addBtn">+ Кнопка-посилання у картці</button>
         <button id="addSec">+ Розділ із картками</button>
@@ -189,6 +202,101 @@ dialog#dCrop{max-width:760px}
     <button id="cRotL">⟲ 90°</button><button id="cRotR">⟳ 90°</button><button id="cFlip">⇋ Дзеркально</button><button id="cReset">Скинути</button>
   </div>
   <div class="row"><button id="cCancel">Скасувати</button><button class="primary" id="cOk">Застосувати</button></div>
+</dialog>
+
+<dialog id="dIns" class="big">
+  <h2>Вставити блок контенту</h2>
+  <label>Що вставити</label>
+  <select id="iType">
+    <option value="text">Текст</option>
+    <option value="image">Зображення</option>
+    <option value="code">Код (HTML, віджет, iframe)</option>
+    <option value="url">Посилання (сторінка через URL)</option>
+    <option value="drive">Google Диск (файл або папка)</option>
+    <option value="doc">Google Документи</option>
+    <option value="sheet">Google Таблиці</option>
+    <option value="chart">Google Діаграми</option>
+    <option value="slides">Google Презентації</option>
+    <option value="form">Google Форми</option>
+  </select>
+  <div id="iHint" class="hint" style="margin-top:6px"></div>
+  <div id="iValBox"><label id="iValLbl">Посилання</label><textarea id="iVal"></textarea></div>
+  <div class="cg"><div id="iTitleBox"><label>Заголовок над блоком <span class="hint">(не обов'язково)</span></label><input type="text" id="iTitle"></div><div id="iHBox"><label>Висота, px</label><input type="number" id="iH" value="600" min="100" max="2000"></div></div>
+  <div id="iMsg" class="hint" style="color:#b3261e;margin-top:6px"></div>
+  <div class="row"><button id="iCancel">Скасувати</button><button class="primary" id="iOk">Вставити</button></div>
+</dialog>
+
+<dialog id="dMenu" class="big">
+  <h2>Меню сайту</h2>
+  <div class="hint">Пункти меню однакові на всіх сторінках. Змініть назву, адресу (файл сторінки або повне посилання), порядок.</div>
+  <div id="mRows" style="margin-top:10px"></div>
+  <datalist id="mPages"></datalist>
+  <div class="ops two" style="margin-top:8px"><button id="mAdd">+ Новий пункт</button><button id="mAddMissing">+ Додати сторінки, яких немає в меню</button></div>
+  <div id="mMsg" class="hint" style="margin-top:8px"></div>
+  <div class="row"><button id="mCancel">Закрити</button><button class="primary" id="mOk">Зберегти меню на сайт</button></div>
+</dialog>
+
+<dialog id="dStyle" class="big">
+  <h2>Стилі сайту</h2>
+  <div class="hint">Зміни одразу видно на відкритій сторінці. Щоб застосувати до всього сайту, натисніть «Зберегти стилі».</div>
+  <div class="tabs" id="sTabs"><button data-t="c" class="on">Кольори</button><button data-t="f">Шрифти й розміри</button><button data-t="b">Банер</button><button data-t="i">Фавікон</button><button data-t="h">Хедер</button><button data-t="o">Футер</button></div>
+  <div class="spn" data-p="c"><div class="cg">
+    <div><label>Основний (меню, кнопки, футер)</label><input type="color" id="stbrand"></div>
+    <div><label>Акцент (золотий)</label><input type="color" id="stgold"></div>
+    <div><label>Колір тексту</label><input type="color" id="stink"></div>
+    <div><label>Другорядний текст</label><input type="color" id="stmuted"></div>
+    <div><label>Фон сторінки</label><input type="color" id="stbg"></div>
+    <div><label>Фон секцій</label><input type="color" id="stbg2"></div>
+    <div><label>Лінії й рамки</label><input type="color" id="stline"></div>
+    <div><label>Колір міток і підписів</label><input type="color" id="stacc"></div>
+  </div></div>
+  <div class="spn" data-p="f" hidden><div class="cg">
+    <div><label>Шрифт заголовків</label><select id="sthf"></select></div>
+    <div><label>Шрифт основного тексту</label><select id="stbf"></select></div>
+    <div><label>Розмір основного тексту, px</label><input type="number" id="stbase" min="12" max="26"></div>
+    <div><label>Міжрядковий інтервал</label><select id="stlh"><option value="">Як на сайті</option><option>1.3</option><option>1.5</option><option>1.6</option><option>1.8</option><option>2</option></select></div>
+    <div><label>Заголовок H1, px</label><input type="number" id="sth1" min="24" max="96"></div>
+    <div><label>Заголовок H2, px</label><input type="number" id="sth2" min="18" max="56"></div>
+    <div><label>Ширина контенту, px</label><input type="number" id="stwrap" min="800" max="1600" step="20"></div>
+    <div><label>Заокруглення кутів, px</label><input type="number" id="strad" min="0" max="24"></div>
+  </div></div>
+  <div class="spn" data-p="b" hidden>
+    <label>Зображення банера</label>
+    <img class="pvw" id="stBanPv" alt="" hidden>
+    <div class="ops two"><button id="stBanBtn">Завантажити зображення…</button><button id="stBanClr">Прибрати банер</button></div>
+    <input type="file" id="stBanFile" accept="image/*" hidden>
+    <div class="cg">
+      <div><label>Затемнення, %</label><input type="number" id="stdark" min="0" max="90"></div>
+      <div><label>Мінімальна висота, px</label><input type="number" id="stbanH" min="0" max="600" step="10"></div>
+    </div>
+    <label class="chk"><input type="checkbox" id="stbanHome"> Показувати на головній</label>
+    <label class="chk"><input type="checkbox" id="stbanIn"> Показувати на внутрішніх сторінках</label>
+  </div>
+  <div class="spn" data-p="i" hidden>
+    <label>Фавікон (значок у вкладці браузера)</label>
+    <img class="pvw" id="stFavPv" alt="" style="width:64px;height:64px">
+    <div class="ops two"><button id="stFavBtn">Завантажити зображення…</button><button id="stFavClr">Повернути стандартний</button></div>
+    <input type="file" id="stFavFile" accept="image/*" hidden>
+    <div class="hint">Краще квадратне зображення. Воно буде обрізане по центру до 128×128 px.</div>
+  </div>
+  <div class="spn" data-p="h" hidden><div class="cg">
+    <div style="grid-column:1/-1"><label>Назва в хедері</label><input type="text" id="sthname"></div>
+    <div><label>Фон хедера</label><input type="color" id="sthbg"></div>
+    <div><label>Колір тексту хедера</label><input type="color" id="sthtx"></div>
+    <div><label>Розмір меню, px</label><input type="number" id="stnav" min="12" max="24"></div>
+    <div></div>
+    <label class="chk"><input type="checkbox" id="sthsticky"> Закріпити хедер угорі</label>
+    <label class="chk"><input type="checkbox" id="sthline"> Лінія під хедером</label>
+  </div><div class="hint" style="margin-top:8px">Пункти меню змінюються кнопкою «☰ Меню сайту».</div></div>
+  <div class="spn" data-p="o" hidden><div class="cg">
+    <div style="grid-column:1/-1"><label>Назва у футері</label><input type="text" id="stfname"></div>
+    <div style="grid-column:1/-1"><label>Опис у футері</label><textarea id="stfdesc"></textarea></div>
+    <div style="grid-column:1/-1"><label>Додатковий рядок (наприклад, © 2026)</label><input type="text" id="stfextra"></div>
+    <div><label>Фон футера</label><input type="color" id="stfbg"></div>
+    <div><label>Колір тексту футера</label><input type="color" id="stftx"></div>
+  </div></div>
+  <div id="stMsg" class="hint" style="margin-top:10px"></div>
+  <div class="row"><button id="stReset">Скинути до початкових</button><button id="stCancel">Закрити</button><button class="primary" id="stSave">Зберегти стилі</button></div>
 </dialog>
 
 <dialog id="dProps">
@@ -327,7 +435,7 @@ function applyMode(d){
 }
 function prepare(d){
   var st=d.createElement("style");st.id="adm-style";
-  st.textContent=".adm-sel{outline:3px solid #f2b705!important;outline-offset:2px}.adm-hov{outline:2px dashed #0f3d6e!important;outline-offset:2px}[contenteditable=true]{outline:1px dashed rgba(15,61,110,.35);outline-offset:1px;cursor:text}[contenteditable=true]:focus{outline:2px solid #0f3d6e}body.adm-link a{outline:2px dotted #2a7262;outline-offset:2px;cursor:pointer}body.adm-image img{outline:2px dotted #2a7262;outline-offset:2px;cursor:pointer}body.adm-block *{cursor:default}";
+  st.textContent=".adm-sel{outline:3px solid #f2b705!important;outline-offset:2px}.adm-hov{outline:2px dashed #0f3d6e!important;outline-offset:2px}[contenteditable=true]{outline:1px dashed rgba(15,61,110,.35);outline-offset:1px;cursor:text}[contenteditable=true]:focus{outline:2px solid #0f3d6e}.embed iframe{pointer-events:none}body.adm-link a{outline:2px dotted #2a7262;outline-offset:2px;cursor:pointer}body.adm-image img{outline:2px dotted #2a7262;outline-offset:2px;cursor:pointer}body.adm-block *{cursor:default}";
   d.head.appendChild(st);
   d.addEventListener("click",function(e){
     var t=e.target;
@@ -543,7 +651,7 @@ $("pOk").onclick=function(){
 /* ---------- збереження ---------- */
 function serialize(d){
   var c=d.documentElement.cloneNode(true);
-  [].forEach.call(c.querySelectorAll("#adm-style,base[data-adm]"),function(e){e.parentNode.removeChild(e)});
+  [].forEach.call(c.querySelectorAll("#adm-style,#adm-theme-live,#adm-theme-font,base[data-adm]"),function(e){e.parentNode.removeChild(e)});
   [].forEach.call(c.querySelectorAll("[contenteditable]"),function(e){e.removeAttribute("contenteditable")});
   [].forEach.call(c.querySelectorAll(".adm-sel,.adm-hov"),function(e){e.classList.remove("adm-sel","adm-hov");if(!e.getAttribute("class"))e.removeAttribute("class")});
   var b=c.querySelector("body");if(b){b.className=b.className.replace(/\badm-\w+/g,"").trim();if(!b.className)b.removeAttribute("class")}
@@ -615,6 +723,237 @@ $("btnDelPage").onclick=function(){
     });
     return commit(files,"Адмінка: видалено сторінку "+del);
   }).then(function(){curPath=null;dirty=false;$("fr").hidden=true;$("empty").hidden=false;setDirty(false);toast("Сторінку видалено.");return loadPages()}).catch(function(e){status("Помилка: "+e.message)});
+};
+
+
+/* ---------- спільні допоміжні ---------- */
+function fetchAll(){var all={};return Promise.all(pageList.map(function(p){return getText(p).then(function(t){all[p]=t})})).then(function(){return all})}
+function mapPages(all,fn){var P=new DOMParser(),files=[];Object.keys(all).forEach(function(p){var doc=P.parseFromString(all[p],"text/html");if(fn(doc,p)!==false)files.push({path:p,text:"<!doctype html>\n"+doc.documentElement.outerHTML+"\n"})});return files}
+function guard(){if(!ready())return false;if(dirty){toast("Спершу збережіть зміни на поточній сторінці.");return false}return true}
+function reloadCur(){var p=curPath;if(p){dirty=false;openPage(p)}}
+function esc(t){return String(t).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+
+/* ---------- вставка блоків ---------- */
+var IH={text:"Додасть текстовий розділ із заголовком і абзацом.",image:"Додасть розділ із зображенням. Потім у режимі «Зображення» завантажте свій файл.",
+ code:"Вставте HTML-код: iframe, віджет, лічильник тощо. Код працюватиме на сайті, а в редакторі може не відображатися.",
+ url:"Вставте адресу сторінки (https://…). Вона відкриється всередині сайту. Деякі сайти забороняють вбудовування.",
+ drive:"Посилання на файл або папку Google Диска. Доступ: «Усі, хто має посилання — Читач».",
+ doc:"Посилання на Google Документ. Доступ має бути відкритий за посиланням або документ опублікований у вебі.",
+ sheet:"Посилання на Google Таблицю. Для найкращого вигляду: Файл → Опублікувати в Інтернеті.",
+ chart:"Посилання на діаграму: у Google Таблиці виберіть діаграму → ⋮ → Опублікувати діаграму → вставте посилання або код.",
+ slides:"Посилання на Google Презентацію. Доступ за посиланням або Файл → Опублікувати в Інтернеті.",
+ form:"Посилання на Google Форму (кнопка «Надіслати» → посилання або <> вбудувати). Скорочені посилання forms.gle не підійдуть."};
+function setInsType(){var t=$("iType").value;$("iHint").textContent=IH[t]||"";var noval=(t==="text"||t==="image");$("iValBox").hidden=noval;$("iHBox").hidden=noval||t==="code";$("iVal").placeholder=t==="code"?"<iframe …></iframe>":"https://…";$("iValLbl").textContent=t==="code"?"HTML-код":"Посилання або код вбудовування";$("iMsg").textContent=""}
+$("iType").onchange=setInsType;
+$("addIns").onclick=function(){if(!docOf()){toast("Спершу відкрийте сторінку.");return}$("iVal").value="";$("iTitle").value="";$("iH").value=600;$("iType").value="doc";setInsType();$("dIns").showModal()};
+$("iCancel").onclick=function(){$("dIns").close()};
+function gid(u){var m=u.match(/\/d\/([\w-]{10,})/)||u.match(/[?&]id=([\w-]{10,})/)||u.match(/\/folders\/([\w-]{10,})/);return m?m[1]:null}
+function embedSrc(t,raw){
+  var u=raw.trim(),m=u.match(/<iframe[^>]*\ssrc=["']([^"']+)["']/i);if(m)u=m[1].replace(/&amp;/g,"&");
+  if(!/^https?:\/\//i.test(u))return null;
+  var pub=/\/d\/e\//.test(u),id=gid(u),h;
+  if(t==="url"||t==="chart")return u;
+  if(t==="drive"){if(!id)return null;return /\/folders\/|embeddedfolderview/.test(u)?"https://drive.google.com/embeddedfolderview?id="+id+"#grid":"https://drive.google.com/file/d/"+id+"/preview"}
+  if(t==="doc"){if(pub)return u.split("?")[0].replace(/\/pub$/,"/pub")+"?embedded=true";return id?"https://docs.google.com/document/d/"+id+"/preview":null}
+  if(t==="sheet"){if(pub)return u.split("?")[0].replace(/\/pub[^/]*$/,"/pubhtml")+"?widget=true&headers=false";return id?"https://docs.google.com/spreadsheets/d/"+id+"/preview":null}
+  if(t==="slides"){if(pub)return u.split("?")[0].replace(/\/(pub|embed)$/,"/embed")+"?start=false&loop=false&delayms=3000";return id?"https://docs.google.com/presentation/d/"+id+"/embed?start=false&loop=false&delayms=3000":null}
+  if(t==="form"){if(/\/forms\/d\/e\//.test(u))return u.split("?")[0].replace(/\/(viewform|edit)$/,"")+"/viewform?embedded=true";return null}
+  return null;
+}
+$("iOk").onclick=function(){
+  var t=$("iType").value,title=$("iTitle").value.trim(),d=docOf();if(!d)return;
+  if(t==="text"){$("dIns").close();$("addText").click();return}
+  if(t==="image"){$("dIns").close();$("addPic").click();return}
+  var raw=$("iVal").value.trim();if(!raw){$("iMsg").textContent="Вставте посилання або код.";return}
+  var inner,kind=t;
+  if(t==="code"){inner='<div class="embed" data-embed="code" style="margin-top:16px">'+raw+'</div>'}
+  else{
+    var src=embedSrc(t,raw);
+    if(!src){$("iMsg").textContent=t==="form"?"Для форми потрібне повне посилання виду docs.google.com/forms/d/e/…/viewform (не forms.gle).":"Не вдалося розпізнати посилання. Перевірте адресу (https://…).";return}
+    var h=Math.max(100,Math.min(2000,+$("iH").value||600));
+    inner='<div class="embed" data-embed="'+kind+'" style="margin-top:16px"><iframe src="'+esc(src)+'" title="'+esc(title||"Вбудований вміст")+'" loading="lazy" allowfullscreen style="width:100%;height:'+h+'px;border:1px solid #d8dee5"></iframe></div>';
+  }
+  snap();
+  var n=ins('<section class="block"><div class="wrap">'+(title?'<h2></h2>':'')+inner+'</div></section>',secAnchor());
+  if(title)n.querySelector("h2").textContent=title;
+  $("dIns").close();select(n);after();n.scrollIntoView({block:"center"});
+  toast("Блок вставлено. Якщо вміст не видно в редакторі — це нормально, на сайті він з'явиться.",6000);
+};
+
+/* ---------- меню сайту ---------- */
+var menuItems=[];
+function drawMenu(){
+  var box=$("mRows");box.innerHTML="";
+  menuItems.forEach(function(it,i){
+    var r=document.createElement("div");r.className="mrow";
+    var a=document.createElement("input");a.type="text";a.value=it.t;a.placeholder="Назва";a.oninput=function(){it.t=a.value};
+    var b=document.createElement("input");b.type="text";b.value=it.h;b.setAttribute("list","mPages");b.placeholder="файл або https://…";b.oninput=function(){it.h=b.value};
+    var u=document.createElement("button");u.textContent="↑";u.onclick=function(){if(i>0){menuItems.splice(i-1,0,menuItems.splice(i,1)[0]);drawMenu()}};
+    var dn=document.createElement("button");dn.textContent="↓";dn.onclick=function(){if(i<menuItems.length-1){menuItems.splice(i+1,0,menuItems.splice(i,1)[0]);drawMenu()}};
+    var x=document.createElement("button");x.textContent="✕";x.className="danger";x.onclick=function(){menuItems.splice(i,1);drawMenu()};
+    [a,b,u,dn,x].forEach(function(e){r.appendChild(e)});box.appendChild(r);
+  });
+  $("mPages").innerHTML=pageList.map(function(p){return '<option value="'+esc(p)+'">'}).join("");
+}
+$("btnMenu").onclick=function(){
+  if(!guard())return;$("mMsg").textContent="Завантажую меню…";$("mRows").innerHTML="";$("dMenu").showModal();
+  getText(pageList.indexOf("index.html")>=0?"index.html":pageList[0]).then(function(t){
+    var doc=new DOMParser().parseFromString(t,"text/html"),nav=doc.querySelector("nav");
+    menuItems=[].map.call(nav?nav.querySelectorAll("a"):[],function(a){return{t:a.textContent.trim(),h:a.getAttribute("href")||""}});
+    $("mMsg").textContent="";drawMenu();
+  }).catch(function(e){$("mMsg").textContent="Помилка: "+e.message});
+};
+$("mCancel").onclick=function(){$("dMenu").close()};
+$("mAdd").onclick=function(){menuItems.push({t:"Новий пункт",h:""});drawMenu()};
+$("mAddMissing").onclick=function(){
+  var have={};menuItems.forEach(function(i){have[i.h]=1});var n=0;
+  pageList.forEach(function(p){if(!have[p]){menuItems.push({t:p.replace(/\.html$/,""),h:p});n++}});
+  drawMenu();$("mMsg").textContent=n?("Додано сторінок: "+n+". Змініть їхні назви."):"Усі сторінки вже є в меню."};
+$("mOk").onclick=function(){
+  var items=menuItems.filter(function(i){return i.t.trim()&&i.h.trim()});
+  if(!items.length){$("mMsg").textContent="У меню має бути хоч один пункт.";return}
+  $("mMsg").textContent="Зберігаю…";$("mOk").disabled=true;
+  fetchAll().then(function(all){
+    var files=mapPages(all,function(doc,p){
+      var nav=doc.querySelector("nav");if(!nav)return false;nav.innerHTML="";
+      items.forEach(function(i){var a=doc.createElement("a");a.href=i.h.trim();a.textContent=i.t.trim();
+        if(/^https?:\/\//i.test(a.href)&&/^https?:/i.test(i.h.trim())){a.target="_blank";a.rel="noopener"}
+        if(i.h.trim()===p)a.setAttribute("aria-current","page");nav.appendChild(a)});
+    });
+    return commit(files,"Адмінка: оновлено меню сайту");
+  }).then(function(){$("mOk").disabled=false;$("dMenu").close();toast("Меню збережено на всіх сторінках. На сайті з'явиться за 1–2 хвилини.",6000);reloadCur()},
+  function(e){$("mOk").disabled=false;$("mMsg").textContent="Помилка: "+e.message});
+};
+
+/* ---------- стилі ---------- */
+var STD={brand:"#0f3d6e",gold:"#f2b705",ink:"#14212b",muted:"#4f5d6b",bg:"#ffffff",bg2:"#f2f5f8",line:"#d8dee5",acc:"#2a7262",hf:"",bf:"",base:17,lh:"",h1:52,h2:28,wrap:1120,rad:4,
+ hbg:"#ffffff",htx:"#14212b",hsticky:false,hline:true,nav:16,fbg:"#0f3d6e",ftx:"#ffffff",ban:"",banHome:true,banIn:true,dark:45,banH:0,fav:""};
+var GF=["Literata","Onest","Playfair Display","Merriweather","Lora","PT Serif","Noto Serif","Montserrat","Roboto","Open Sans","Noto Sans","PT Sans","Raleway","Nunito","Inter","Ubuntu","Fira Sans","Manrope","Jost","Comfortaa"];
+var SYS=[["Georgia","Georgia,serif"],["Times New Roman","'Times New Roman',serif"],["Arial","Arial,Helvetica,sans-serif"],["Verdana","Verdana,sans-serif"],["Trebuchet MS","'Trebuchet MS',sans-serif"],["Courier New","'Courier New',monospace"]];
+var SERIF={"Literata":1,"Playfair Display":1,"Merriweather":1,"Lora":1,"PT Serif":1,"Noto Serif":1};
+function fontOpts(sel){var h='<option value="">Як на сайті</option><optgroup label="Google Fonts">';GF.forEach(function(n){h+='<option value="'+esc("'"+n+"',"+(SERIF[n]?"Georgia,serif":"system-ui,sans-serif"))+'">'+n+'</option>'});h+='</optgroup><optgroup label="Системні">';SYS.forEach(function(x){h+='<option value="'+esc(x[1])+'">'+x[0]+'</option>'});sel.innerHTML=h+'</optgroup>'}
+fontOpts($("sthf"));fontOpts($("stbf"));
+var stCfg=null,stOrig=null,stUp={},stDoc=null;
+var FIELDS={color:["brand","gold","ink","muted","bg","bg2","line","acc","hbg","htx","fbg","ftx"],num:["base","h1","h2","wrap","rad","nav","dark","banH"],sel:["hf","bf","lh"],chk:["hsticky","hline","banHome","banIn"]};
+function fillSt(c){
+  FIELDS.color.concat(FIELDS.num,FIELDS.sel).forEach(function(k){$("st"+k).value=c[k]});
+  FIELDS.chk.forEach(function(k){$("st"+k).checked=!!c[k]});
+}
+function readSt(){
+  var c=Object.assign({},stCfg);
+  FIELDS.color.concat(FIELDS.sel).forEach(function(k){c[k]=$("st"+k).value});
+  FIELDS.num.forEach(function(k){var v=parseFloat($("st"+k).value);c[k]=isNaN(v)?STD[k]:v});
+  FIELDS.chk.forEach(function(k){c[k]=$("st"+k).checked});
+  return c;
+}
+function fontNames(c){var o=[];[c.hf,c.bf].forEach(function(f){var m=f&&f.match(/^'([^']+)'/);if(m&&GF.indexOf(m[1])>=0&&o.indexOf(m[1])<0)o.push(m[1])});return o}
+function fontUrl(names){return names.length?"https://fonts.googleapis.com/css2?"+names.map(function(n){return "family="+n.replace(/ /g,"+")+":wght@400;600;700"}).join("&")+"&display=swap":""}
+function themeCss(c,full,banUrl){
+  var o=[],df=function(k){return full||c[k]!==STD[k]},v=[];
+  [["brand","--brand"],["brand","--navy"],["brand","--focus-ring"],["gold","--gold"],["ink","--ink"],["muted","--muted"],["bg","--surface-100"],["bg2","--surface-200"],["line","--hairline"],["acc","--accent-text"]].forEach(function(p){if(df(p[0]))v.push(p[1]+":"+c[p[0]])});
+  if(df("brand"))v.push("--shadow-card:0 0 0 1px "+c.brand);
+  if(c.hf)v.push("--serif:"+c.hf);if(c.bf)v.push("--sans:"+c.bf);
+  if(df("rad")){v.push("--radius-sm:"+c.rad+"px","--radius-md:"+c.rad+"px","--radius-lg:"+(c.rad+2)+"px")}
+  if(v.length)o.push(":root{"+v.join(";")+"}");
+  if(df("base")||c.lh)o.push("body{font-size:"+c.base+"px;line-height:"+(c.lh?c.lh:(Math.round(c.base*1.6)+"px"))+"}");
+  if(df("wrap"))o.push(".wrap{max-width:"+c.wrap+"px}");
+  var m=[];
+  if(df("h1")){m.push("h1{font-size:"+c.h1+"px;line-height:"+Math.round(c.h1*1.12)+"px}",".page-head h1{font-size:"+Math.round(c.h1*.77)+"px;line-height:"+Math.round(c.h1*.77*1.15)+"px}")}
+  if(df("h2"))m.push("h2{font-size:"+c.h2+"px;line-height:"+Math.round(c.h2*1.2)+"px}");
+  if(m.length)o.push("@media(min-width:641px){"+m.join("")+"}");
+  var h=[];
+  if(df("hbg")||c.hsticky)h.push("background:"+c.hbg);
+  if(c.hsticky)h.push("position:sticky","top:0","z-index:30");
+  if(!c.hline)h.push("border-bottom:0");
+  if(h.length)o.push(".site-header{"+h.join(";")+"}");
+  if(df("htx"))o.push(".site-header .brand,.site-header nav a,.site-header nav a:hover,.site-header nav a[aria-current=\"page\"]{color:"+c.htx+"}");
+  if(df("nav"))o.push("nav{font-size:"+c.nav+"px}");
+  if(df("fbg"))o.push(".site-footer{background:"+c.fbg+"}");
+  if(df("ftx"))o.push(".site-footer,.site-footer .brand,.site-footer p,.site-footer a{color:"+c.ftx+"}");
+  if(df("gold"))o.push(".site-footer .label{color:"+c.gold+"}");
+  var ban=banUrl||(c.ban?'url("'+c.ban+'")':"");
+  if(ban){
+    var g="linear-gradient(rgba(10,20,35,"+(c.dark/100)+"),rgba(10,20,35,"+(c.dark/100)+")),"+ban+" center/cover no-repeat";
+    if(c.banHome)o.push(".hero{background:"+g+"}.hero h1,.hero .lead,.hero .who,.hero .role,.hero .label{color:#fff}.hero .btn.secondary{border-color:#fff;color:#fff}");
+    if(c.banIn){o.push(".page-head{background:"+g+";padding:48px 0 32px"+(c.banH?";min-height:"+c.banH+"px;display:flex;align-items:center":"")+"}.page-head .wrap{width:100%}.page-head h1,.page-head .lead,.page-head p{color:#fff}")}
+  }
+  return o.join("\n");
+}
+function liveStyle(){
+  var d=docOf();if(!d||!stCfg)return;var c=readSt();
+  var st=d.getElementById("adm-theme-live");if(!st){st=d.createElement("style");st.id="adm-theme-live";d.head.appendChild(st)}
+  var u=fontUrl(fontNames(c)),lk=d.getElementById("adm-theme-font");
+  if(u){if(!lk){lk=d.createElement("link");lk.id="adm-theme-font";lk.rel="stylesheet";d.head.appendChild(lk)}if(lk.href!==u)lk.href=u}else if(lk)lk.remove();
+  st.textContent=themeCss(c,true,stUp.banUrl?'url("'+stUp.banUrl+'")':null);
+}
+function loadCfg(css){var m=css.match(/\/\* ADM-CFG:(\{[\s\S]*?\}) \*\//);var c=Object.assign({},STD);if(m){try{Object.assign(c,JSON.parse(m[1]))}catch(e){}}return c}
+function setTab(t){[].forEach.call(document.querySelectorAll("#sTabs button"),function(b){b.classList.toggle("on",b.dataset.t===t)});[].forEach.call(document.querySelectorAll("#dStyle .spn"),function(p){p.hidden=p.dataset.p!==t})}
+[].forEach.call(document.querySelectorAll("#sTabs button"),function(b){b.onclick=function(){setTab(b.dataset.t)}});
+FIELDS.color.concat(FIELDS.num,FIELDS.sel,FIELDS.chk).forEach(function(k){var e=$("st"+k);e.addEventListener("input",liveStyle);e.addEventListener("change",liveStyle)});
+function showBan(src){var i=$("stBanPv");if(src){i.src=src;i.hidden=false}else i.hidden=true}
+$("btnStyle").onclick=function(){
+  if(!guard())return;stUp={};$("stMsg").textContent="Завантажую поточні стилі…";setTab("c");
+  var bp=pageList.indexOf("index.html")>=0?"index.html":pageList[0];
+  Promise.all([getText("style.css"),getText(bp)]).then(function(r){
+    stCfg=loadCfg(r[0]);fillSt(stCfg);
+    var doc=new DOMParser().parseFromString(r[1],"text/html");
+    var hb=doc.querySelector(".site-header .brand"),fb=doc.querySelector(".site-footer .brand"),fp=doc.querySelector(".footer-in>div p"),fe=doc.querySelector(".site-footer .footer-extra");
+    var txt=function(e){if(!e)return"";var c=e.cloneNode(true);[].forEach.call(c.querySelectorAll("br"),function(b){b.replaceWith("\n")});return c.textContent.trim()};
+    stOrig={hname:hb?hb.textContent.trim():"",fname:fb?fb.textContent.trim():"",fdesc:txt(fp),fextra:txt(fe),fav:stCfg.fav};
+    $("sthname").value=stOrig.hname;$("stfname").value=stOrig.fname;$("stfdesc").value=stOrig.fdesc;$("stfextra").value=stOrig.fextra;
+    showBan(stCfg.ban||"");var fl=doc.querySelector('link[rel~="icon"]');$("stFavPv").src=fl?(base()+fl.getAttribute("href")):"";
+    $("stMsg").textContent="";liveStyle();
+  }).catch(function(e){$("stMsg").textContent="Помилка: "+e.message});
+  $("dStyle").showModal();
+};
+$("stCancel").onclick=function(){$("dStyle").close();var d=docOf();if(d){var s=d.getElementById("adm-theme-live");if(s)s.remove();var l=d.getElementById("adm-theme-font");if(l)l.remove()}};
+function fileCanvas(f,max,square,cb){
+  var u=URL.createObjectURL(f),el=new Image();
+  el.onload=function(){URL.revokeObjectURL(u);var w=el.naturalWidth,h=el.naturalHeight,c=document.createElement("canvas"),g;
+    if(square){var m=Math.min(w,h);c.width=c.height=max;g=c.getContext("2d");g.drawImage(el,(w-m)/2,(h-m)/2,m,m,0,0,max,max)}
+    else{var k=Math.min(1,max/Math.max(w,h));c.width=Math.round(w*k);c.height=Math.round(h*k);g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(el,0,0,c.width,c.height)}
+    cb(c)};
+  el.onerror=function(){toast("Не вдалося прочитати зображення")};el.src=u;
+}
+$("stBanBtn").onclick=function(){$("stBanFile").value="";$("stBanFile").click()};
+$("stBanFile").onchange=function(){var f=this.files[0];if(!f)return;fileCanvas(f,2000,false,function(c){var url=c.toDataURL("image/jpeg",.85);stUp.banUrl=url;stUp.banB64=url.split(",")[1];showBan(url);$("stbanHome").checked=true;$("stbanIn").checked=true;liveStyle()})};
+$("stBanClr").onclick=function(){stUp.banUrl=null;stUp.banB64=null;stCfg.ban="";stUp.banCleared=true;showBan("");liveStyle()};
+$("stFavBtn").onclick=function(){$("stFavFile").value="";$("stFavFile").click()};
+$("stFavFile").onchange=function(){var f=this.files[0];if(!f)return;fileCanvas(f,128,true,function(c){var url=c.toDataURL("image/png");stUp.favUrl=url;stUp.favB64=url.split(",")[1];$("stFavPv").src=url})};
+$("stFavClr").onclick=function(){stUp.favUrl=null;stUp.favB64=null;stUp.favReset=true;$("stFavPv").src=base()+"img/favicon.svg"};
+$("stReset").onclick=function(){if(!confirm("Скинути кольори, шрифти, розміри, банер, хедер і футер до початкових?"))return;stCfg=Object.assign({},STD);fillSt(stCfg);stUp={banCleared:true,favReset:true};showBan("");$("sthbg").value=STD.hbg;liveStyle()};
+$("stSave").onclick=function(){
+  if(!ready())return;var c=readSt(),ts=Date.now(),files=[];
+  $("stMsg").textContent="Зберігаю…";$("stSave").disabled=true;
+  if(stUp.banB64){c.ban="img/banner-"+ts+".jpg";files.push({path:c.ban,b64:stUp.banB64})}
+  else if(stUp.banCleared)c.ban="";
+  if(stUp.favB64){c.fav="img/favicon-"+ts+".png";files.push({path:c.fav,b64:stUp.favB64})}
+  else if(stUp.favReset)c.fav="";
+  var names=fontNames(c),imp=fontUrl(names);
+  getText("style.css").then(function(css){
+    css=css.replace(/\/\* ADM-THEME:START \*\/[\s\S]*?\/\* ADM-THEME:END \*\/\n?/,"").replace(/^\/\* ADM-FONTS \*\/[^\n]*\n/,"").replace(/\s+$/,"")+"\n";
+    var body=themeCss(c,false);
+    if(body)css+="/* ADM-THEME:START */\n/* ADM-CFG:"+JSON.stringify(c)+" */\n"+body+"\n/* ADM-THEME:END */\n";
+    if(imp)css='/* ADM-FONTS */@import url("'+imp+'");\n'+css;
+    files.push({path:"style.css",text:css});
+    var vals={hname:$("sthname").value.trim(),fname:$("stfname").value.trim(),fdesc:$("stfdesc").value.trim(),fextra:$("stfextra").value.trim()};
+    var pageChange=vals.hname!==stOrig.hname||vals.fname!==stOrig.fname||vals.fdesc!==stOrig.fdesc||vals.fextra!==stOrig.fextra||c.fav!==stOrig.fav;
+    if(!pageChange)return files;
+    return fetchAll().then(function(all){
+      var pf=mapPages(all,function(doc){
+        var hb=doc.querySelector(".site-header .brand"),fb=doc.querySelector(".site-footer .brand"),fi=doc.querySelector(".site-footer .footer-in>div");
+        if(hb&&vals.hname!==stOrig.hname&&vals.hname)hb.textContent=vals.hname;
+        if(fb&&vals.fname!==stOrig.fname&&vals.fname)fb.textContent=vals.fname;
+        if(fi&&vals.fdesc!==stOrig.fdesc){var p=fi.querySelector("p");if(!p){p=doc.createElement("p");fi.appendChild(p)}p.innerHTML="";vals.fdesc.split("\n").forEach(function(line,i){if(i)p.appendChild(doc.createElement("br"));p.appendChild(doc.createTextNode(line))})}
+        if(fi&&vals.fextra!==stOrig.fextra){var e=fi.querySelector(".footer-extra");if(!vals.fextra){if(e)e.remove()}else{if(!e){e=doc.createElement("p");e.className="footer-extra";fi.appendChild(e)}e.textContent=vals.fextra}}
+        if(c.fav!==stOrig.fav){var l=doc.querySelector('link[rel~="icon"]');if(!l){l=doc.createElement("link");l.rel="icon";doc.head.appendChild(l)}
+          if(c.fav){l.setAttribute("href",c.fav);l.setAttribute("type","image/png")}else{l.setAttribute("href","img/favicon.svg");l.setAttribute("type","image/svg+xml")}}
+      });
+      return files.concat(pf);
+    });
+  }).then(function(f){return commit(f,"Адмінка: оновлено стилі сайту")}).then(function(){
+    $("stSave").disabled=false;$("dStyle").close();toast("Стилі збережено. На сайті з'являться за 1–2 хвилини.",6000);reloadCur();
+  },function(e){$("stSave").disabled=false;$("stMsg").textContent="Помилка: "+e.message});
 };
 
 window.__adm={serialize:serialize,cfg:function(){return cfg}};
