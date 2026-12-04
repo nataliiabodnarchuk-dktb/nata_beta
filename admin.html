@@ -201,7 +201,7 @@ dialog#dCrop{max-width:760px}
 <dialog id="dNew">
   <h2>Нова сторінка</h2>
   <label>Назва (пункт меню й заголовок)</label><input type="text" id="nTitle">
-  <label>Ім'я файла <span class="hint">латиницею, цифри й дефіс</span></label><input type="text" id="nSlug" placeholder="naprklad-novyny">
+  <label>Ім'я файла <span class="hint">латиницею, без «.html»</span></label><input type="text" id="nSlug" placeholder="naprklad-novyny">
   <div id="nMsg" class="hint" style="margin-top:8px"></div>
   <div class="row"><button id="nCancel">Скасувати</button><button class="primary" id="nOk">Створити</button></div>
 </dialog>
@@ -568,7 +568,7 @@ $("nCancel").onclick=function(){$("dNew").close()};
 $("nTitle").oninput=function(){var m={"а":"a","б":"b","в":"v","г":"h","ґ":"g","д":"d","е":"e","є":"ie","ж":"zh","з":"z","и":"y","і":"i","ї":"i","й":"i","к":"k","л":"l","м":"m","н":"n","о":"o","п":"p","р":"r","с":"s","т":"t","у":"u","ф":"f","х":"kh","ц":"ts","ч":"ch","ш":"sh","щ":"shch","ь":"","ю":"iu","я":"ia"};
   $("nSlug").value=this.value.toLowerCase().split("").map(function(c){return m[c]!==undefined?m[c]:c}).join("").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"")};
 $("nOk").onclick=function(){
-  var title=$("nTitle").value.trim(),slug=$("nSlug").value.trim().toLowerCase();
+  var title=$("nTitle").value.trim(),slug=$("nSlug").value.trim().toLowerCase().replace(/\.html?$/,"").replace(/[\s_]+/g,"-");$("nSlug").value=slug;
   if(!title){$("nMsg").textContent="Введіть назву.";return}
   if(!/^[a-z0-9-]+$/.test(slug)){$("nMsg").textContent="Ім'я файла: лише латиниця, цифри й дефіс.";return}
   var file=slug+".html";if(pageList.indexOf(file)>=0||file==="admin.html"){$("nMsg").textContent="Така сторінка вже є.";return}
