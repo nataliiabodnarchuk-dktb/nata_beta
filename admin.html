@@ -595,7 +595,10 @@ $("nOk").onclick=function(){
     files=files.filter(function(f){return f.path!==tmplPath}).concat(np?[np]:[]);
     files.push({path:file,text:"<!doctype html>\n"+nd.documentElement.outerHTML+"\n"});
     return commit(files,"Адмінка: нова сторінка "+file);
-  }).then(function(){$("dNew").close();toast("Сторінку створено. Вона з'явиться на сайті за 1–2 хвилини.",6000);return loadPages()}).then(function(){openPage(file)}).catch(function(e){$("nMsg").textContent="Помилка: "+e.message});
+  }).then(function(){$("dNew").close();toast("Сторінку створено. Вона з'явиться на сайті за 1–2 хвилини.",6000);
+    pageList.push(file);
+    return new Promise(function(r){setTimeout(r,2500)}).then(loadPages).then(function(){openPage(file)}).catch(function(){toast("Сторінку створено (файл "+file+"). Оновіть адмінку через хвилину, щоб її відкрити.",8000)});
+  },function(e){$("nMsg").textContent="Помилка: "+e.message});
 };
 $("btnDelPage").onclick=function(){
   if(!curPath||curPath==="index.html"||!ready())return;
