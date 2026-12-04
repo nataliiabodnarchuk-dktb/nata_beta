@@ -299,6 +299,25 @@ dialog img.pvw{max-width:100%;max-height:110px;display:block;margin:8px 0;border
   <div class="row"><button id="stReset">Скинути до початкових</button><button id="stCancel">Закрити</button><button class="primary" id="stSave">Зберегти стилі</button></div>
 </dialog>
 
+<input type="file" id="rzImg" accept="image/*" hidden>
+<input type="file" id="rzFile" hidden>
+<dialog id="dBlk" class="big">
+  <h2>Властивості блоку</h2>
+  <div class="cg">
+    <div><label>Ширина, %</label><input type="number" id="bkW" min="5" max="100" placeholder="авто"></div>
+    <div><label>Вирівнювання</label><select id="bkAl"><option value="">Як є</option><option value="left">Ліворуч</option><option value="center">По центру</option><option value="right">Праворуч</option></select></div>
+    <div><label>Мінімальна висота, px</label><input type="number" id="bkH" min="0" max="2000" placeholder="авто"></div>
+    <div><label>Внутрішній відступ, px</label><input type="number" id="bkP" min="0" max="120" placeholder="0"></div>
+    <div><label>Відступ зверху, px</label><input type="number" id="bkMT" min="0" max="200" placeholder="0"></div>
+    <div><label>Відступ знизу, px</label><input type="number" id="bkMB" min="0" max="200" placeholder="0"></div>
+    <div><label>Кольоровий фон</label><input type="color" id="bkBg" value="#ffffff"></div>
+    <div><label>Заокруглення кутів, px</label><input type="number" id="bkR" min="0" max="60" placeholder="0"></div>
+  </div>
+  <label class="chk"><input type="checkbox" id="bkNoBg"> Без фону</label>
+  <div id="bkSrcBox"><label>Адреса вбудованого вмісту (iframe)</label><input type="text" id="bkSrc"></div>
+  <div class="row"><button id="bkCancel">Скасувати</button><button class="primary" id="bkOk">Застосувати</button></div>
+</dialog>
+
 <dialog id="dProps">
   <h2>Властивості сторінки</h2>
   <label>Заголовок вкладки (title)</label><input type="text" id="pTitle">
@@ -410,9 +429,9 @@ window.addEventListener("beforeunload",function(e){if(dirty){e.preventDefault();
 $("btnRevert").onclick=function(){if(confirm("Скасувати всі незбережені зміни на цій сторінці?")){dirty=false;openPage(curPath)}};
 
 /* ---------- режими ---------- */
-var HELP={text:"Клацніть у текст і друкуйте. Щоб змінити вигляд, виділіть слова й скористайтеся панеллю нижче.",block:"Клацніть блок (картку, розділ), потім змініть порядок, дублюйте, видаліть або додайте новий.",link:"Клацніть посилання чи кнопку, щоб змінити текст і адресу.",image:"Клацніть зображення: змініть розмір, обріжте, поверніть чи замініть файлом."};
+var HELP={text:"Клацніть у текст і друкуйте. Щоб змінити вигляд, виділіть слова й скористайтеся панеллю нижче.",block:"Клацніть блок — над ним з'явиться панель ⚙ ⧉ 🗑. Двічі клацніть у будь-якому місці сторінки, щоб вставити текст, зображення, код або файл саме туди.",link:"Клацніть посилання чи кнопку, щоб змінити текст і адресу.",image:"Клацніть зображення: змініть розмір, обріжте, поверніть чи замініть файлом."};
 var TEXT_SEL="h1,h2,h3,h4,h5,h6,p,li,dt,dd,figcaption,td,th,blockquote,.tag,.label,.num,.btn,summary,.sub,.why,a,.brand";
-var BLOCK_SEL=".card,.book,.slide,.row,.tlist li,.award,.numbers-in>div,.facts>div,.creed>*,main>section,main>span+section";
+var BLOCK_SEL=".free,.embed,.card,.book,.slide,.row,.tlist li,.award,.numbers-in>div,.facts>div,.creed>*,main>section,main>span+section";
 function setMode(m){
   mode=m;[].forEach.call(document.querySelectorAll("#modes button"),function(b){b.classList.toggle("on",b.dataset.mode===m)});
   $("modeHelp").textContent=HELP[m];$("blockOps").hidden=(m!=="block"&&m!=="link");$("textTools").hidden=(m!=="text");$("imgTools").hidden=(m!=="image");if(m!=="image")clearImg();
@@ -421,7 +440,7 @@ function setMode(m){
 }
 [].forEach.call(document.querySelectorAll("#modes button"),function(b){b.onclick=function(){setMode(b.dataset.mode)}});
 function docOf(){var f=$("fr");return f&&!f.hidden?f.contentDocument:null}
-function clearSel(){if(sel){sel.classList.remove("adm-sel");sel=null}}
+function clearSel(){if(sel){sel.classList.remove("adm-sel");sel=null}hideTb()}
 function applyMode(d){
   var els=[].slice.call(d.querySelectorAll("[contenteditable]"));els.forEach(function(e){e.removeAttribute("contenteditable")});
   d.body.className=d.body.className.replace(/\badm-\w+/g,"").trim();d.body.classList.add("adm-"+mode);
@@ -435,30 +454,35 @@ function applyMode(d){
 }
 function prepare(d){
   var st=d.createElement("style");st.id="adm-style";
-  st.textContent=".adm-sel{outline:3px solid #f2b705!important;outline-offset:2px}.adm-hov{outline:2px dashed #0f3d6e!important;outline-offset:2px}[contenteditable=true]{outline:1px dashed rgba(15,61,110,.35);outline-offset:1px;cursor:text}[contenteditable=true]:focus{outline:2px solid #0f3d6e}.embed iframe{pointer-events:none}body.adm-link a{outline:2px dotted #2a7262;outline-offset:2px;cursor:pointer}body.adm-image img{outline:2px dotted #2a7262;outline-offset:2px;cursor:pointer}body.adm-block *{cursor:default}";
+  st.textContent=".adm-sel{outline:3px solid #f2b705!important;outline-offset:2px}.adm-hov{outline:2px dashed #0f3d6e!important;outline-offset:2px}[contenteditable=true]{outline:1px dashed rgba(15,61,110,.35);outline-offset:1px;cursor:text}[contenteditable=true]:focus{outline:2px solid #0f3d6e}.embed iframe{pointer-events:none}[data-adm-ui] *{box-sizing:border-box}body.adm-link a{outline:2px dotted #2a7262;outline-offset:2px;cursor:pointer}body.adm-image img{outline:2px dotted #2a7262;outline-offset:2px;cursor:pointer}body.adm-block *{cursor:default}";
   d.head.appendChild(st);
   d.addEventListener("click",function(e){
-    var t=e.target;
+    var t=e.target;if(t.closest&&t.closest("[data-adm-ui]"))return;if(!t.closest("[data-adm-ui]"))hideRadial();
     if(t.closest("a"))e.preventDefault();
     if(mode==="block"){e.preventDefault();var b=t.closest(BLOCK_SEL);select(b)}
     else if(mode==="link"){e.preventDefault();var a=t.closest("a");if(a)editLink(a);else{var bb=t.closest(BLOCK_SEL);if(bb)select(bb)}}
     else if(mode==="image"){var im=t.closest("img");if(im){e.preventDefault();selectImage(im)}}
   },true);
   d.addEventListener("submit",function(e){e.preventDefault()},true);
+  d.addEventListener("dblclick",function(e){var t=e.target;if(!t.closest||t.closest("[data-adm-ui]"))return;
+    if(mode!=="block"&&t.closest("[contenteditable=true],a,img,input,button,select,textarea"))return;
+    e.preventDefault();var sl=d.getSelection();if(sl)sl.removeAllRanges();showRadial(e)},true);
+  d.addEventListener("keydown",function(e){if(e.key==="Escape")hideRadial()});
+  d.defaultView.addEventListener("resize",function(){placeUi()});
   d.addEventListener("input",function(){setDirty(true)});
   d.addEventListener("selectionchange",function(){var sl=d.getSelection();if(!sl||!sl.rangeCount)return;var r=sl.getRangeAt(0),n=r.commonAncestorContainer,el=n.nodeType===1?n:n.parentElement,ed=el&&el.closest("[contenteditable=true]");if(ed){lastEl=ed;lastRange=r.cloneRange()}});
   d.addEventListener("mouseover",function(e){if(mode!=="block")return;var b=e.target.closest(BLOCK_SEL);[].forEach.call(d.querySelectorAll(".adm-hov"),function(x){x.classList.remove("adm-hov")});if(b&&b!==sel)b.classList.add("adm-hov")});
   d.addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target.matches&&e.target.matches("a[contenteditable],.btn,h1,h2,h3,.tag,.num")){e.preventDefault()}});
   applyMode(d);
 }
-function select(b){clearSel();if(!b)return;var d=docOf();[].forEach.call(d.querySelectorAll(".adm-hov"),function(x){x.classList.remove("adm-hov")});sel=b;b.classList.add("adm-sel")}
+function select(b){clearSel();if(!b)return;var d=docOf();[].forEach.call(d.querySelectorAll(".adm-hov"),function(x){x.classList.remove("adm-hov")});sel=b;b.classList.add("adm-sel");placeUi()}
 
 /* ---------- блоки ---------- */
 var lastPath=null;
 function pathOf(el){var d=docOf(),p=[];while(el&&el!==d.body){var i=0,x=el;while((x=x.previousElementSibling))i++;p.unshift(i);el=el.parentElement}return p}
-function snap(){var d=docOf();if(!d)return;if(sel)sel.classList.remove("adm-sel");[].forEach.call(d.querySelectorAll("[contenteditable],.adm-hov"),function(e){e.removeAttribute("contenteditable");e.classList.remove("adm-hov")});undo.push(d.body.innerHTML);if(undo.length>25)undo.shift();if(sel)sel.classList.add("adm-sel")}
+function snap(){var d=docOf();if(!d)return;var uiN=d.getElementById("adm-ui");if(uiN)uiN.remove();if(sel)sel.classList.remove("adm-sel");[].forEach.call(d.querySelectorAll("[contenteditable],.adm-hov"),function(e){e.removeAttribute("contenteditable");e.classList.remove("adm-hov")});undo.push(d.body.innerHTML);if(undo.length>25)undo.shift();if(sel)sel.classList.add("adm-sel");if(uiN)d.body.appendChild(uiN)}
 function need(){if(!sel){toast("Спершу клацніть блок.");return false}return true}
-function after(){setDirty(true);var d=docOf();applyMode(d)}
+function after(){setDirty(true);var d=docOf();applyMode(d);placeUi()}
 $("opUndo").onclick=function(){var d=docOf();if(!d||!undo.length){toast("Немає що скасовувати.");return}d.body.innerHTML=undo.pop();sel=null;selImg=null;$("ipPanel").hidden=true;$("ipNone").hidden=false;after()};
 $("opUp").onclick=function(){if(!need())return;var p=sel.previousElementSibling;if(!p||p.tagName==="SCRIPT"){toast("Вище нікуди.");return}var s=sel;snap();s.parentNode.insertBefore(s,s.previousElementSibling);select(s);after()};
 $("opDown").onclick=function(){if(!need())return;var n=sel.nextElementSibling;if(!n){toast("Нижче нікуди.");return}snap();var s=sel;s.parentNode.insertBefore(s.nextElementSibling,s);select(s);after()};
@@ -651,7 +675,7 @@ $("pOk").onclick=function(){
 /* ---------- збереження ---------- */
 function serialize(d){
   var c=d.documentElement.cloneNode(true);
-  [].forEach.call(c.querySelectorAll("#adm-style,#adm-theme-live,#adm-theme-font,base[data-adm]"),function(e){e.parentNode.removeChild(e)});
+  [].forEach.call(c.querySelectorAll("#adm-style,#adm-theme-live,#adm-theme-font,#adm-ui,base[data-adm]"),function(e){e.parentNode.removeChild(e)});
   [].forEach.call(c.querySelectorAll("[contenteditable]"),function(e){e.removeAttribute("contenteditable")});
   [].forEach.call(c.querySelectorAll(".adm-sel,.adm-hov"),function(e){e.classList.remove("adm-sel","adm-hov");if(!e.getAttribute("class"))e.removeAttribute("class")});
   var b=c.querySelector("body");if(b){b.className=b.className.replace(/\badm-\w+/g,"").trim();if(!b.className)b.removeAttribute("class")}
@@ -745,7 +769,7 @@ var IH={text:"Додасть текстовий розділ із заголов
  form:"Посилання на Google Форму (кнопка «Надіслати» → посилання або <> вбудувати). Скорочені посилання forms.gle не підійдуть."};
 function setInsType(){var t=$("iType").value;$("iHint").textContent=IH[t]||"";var noval=(t==="text"||t==="image");$("iValBox").hidden=noval;$("iHBox").hidden=noval||t==="code";$("iVal").placeholder=t==="code"?"<iframe …></iframe>":"https://…";$("iValLbl").textContent=t==="code"?"HTML-код":"Посилання або код вбудовування";$("iMsg").textContent=""}
 $("iType").onchange=setInsType;
-$("addIns").onclick=function(){if(!docOf()){toast("Спершу відкрийте сторінку.");return}$("iVal").value="";$("iTitle").value="";$("iH").value=600;$("iType").value="doc";setInsType();$("dIns").showModal()};
+$("addIns").onclick=function(){if(!docOf()){toast("Спершу відкрийте сторінку.");return}insSlot=false;$("iVal").value="";$("iTitle").value="";$("iH").value=600;$("iType").value="doc";setInsType();$("dIns").showModal()};
 $("iCancel").onclick=function(){$("dIns").close()};
 function gid(u){var m=u.match(/\/d\/([\w-]{10,})/)||u.match(/[?&]id=([\w-]{10,})/)||u.match(/\/folders\/([\w-]{10,})/);return m?m[1]:null}
 function embedSrc(t,raw){
@@ -762,8 +786,8 @@ function embedSrc(t,raw){
 }
 $("iOk").onclick=function(){
   var t=$("iType").value,title=$("iTitle").value.trim(),d=docOf();if(!d)return;
-  if(t==="text"){$("dIns").close();$("addText").click();return}
-  if(t==="image"){$("dIns").close();$("addPic").click();return}
+  if(t==="text"){$("dIns").close();if(insSlot)freeText();else $("addText").click();return}
+  if(t==="image"){$("dIns").close();if(insSlot)pickImage();else $("addPic").click();return}
   var raw=$("iVal").value.trim();if(!raw){$("iMsg").textContent="Вставте посилання або код.";return}
   var inner,kind=t;
   if(t==="code"){inner='<div class="embed" data-embed="code" style="margin-top:16px">'+raw+'</div>'}
@@ -774,9 +798,9 @@ $("iOk").onclick=function(){
     inner='<div class="embed" data-embed="'+kind+'" style="margin-top:16px"><iframe src="'+esc(src)+'" title="'+esc(title||"Вбудований вміст")+'" loading="lazy" allowfullscreen style="width:100%;height:'+h+'px;border:1px solid #d8dee5"></iframe></div>';
   }
   snap();
-  var n=ins('<section class="block"><div class="wrap">'+(title?'<h2></h2>':'')+inner+'</div></section>',secAnchor());
+  var n=insSlot?putSlot('<div class="free" style="margin:16px 0">'+(title?'<h2></h2>':'')+inner+'</div>'):ins('<section class="block"><div class="wrap">'+(title?'<h2></h2>':'')+inner+'</div></section>',secAnchor());
   if(title)n.querySelector("h2").textContent=title;
-  $("dIns").close();select(n);after();n.scrollIntoView({block:"center"});
+  $("dIns").close();setMode("block");select(n);after();n.scrollIntoView({block:"center"});
   toast("Блок вставлено. Якщо вміст не видно в редакторі — це нормально, на сайті він з'явиться.",6000);
 };
 
@@ -955,6 +979,133 @@ $("stSave").onclick=function(){
     $("stSave").disabled=false;$("dStyle").close();toast("Стилі збережено. На сайті з'являться за 1–2 хвилини.",6000);reloadCur();
   },function(e){$("stSave").disabled=false;$("stMsg").textContent="Помилка: "+e.message});
 };
+
+
+/* ---------- вільні елементи, радіальне меню, панель блока ---------- */
+var insSlot=false,slot=null;
+var ICO={gear:"M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z",
+ copy:"M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z",
+ trash:"M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z",
+ up:"M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z",down:"M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6z"};
+function svgI(p,col,sz){return '<svg viewBox="0 0 24 24" width="'+(sz||22)+'" height="'+(sz||22)+'"><path fill="'+(col||"#5f6368")+'" d="'+p+'"/></svg>'}
+function uiRoot(){var d=docOf();if(!d)return null;var u=d.getElementById("adm-ui");if(!u){u=d.createElement("div");u.id="adm-ui";u.setAttribute("data-adm-skip","1");u.setAttribute("data-adm-ui","1");u.style.cssText="position:absolute;left:0;top:0;width:0;height:0;z-index:2147483000;font:14px system-ui,sans-serif";d.body.appendChild(u)}return u}
+function mk(tag,css,html){var d=docOf(),e=d.createElement(tag);if(css)e.style.cssText=css;if(html!=null)e.innerHTML=html;e.setAttribute("data-adm-ui","1");e.setAttribute("data-adm-skip","1");e.addEventListener("mousedown",function(ev){ev.preventDefault()});return e}
+/* радіальне меню */
+function hideRadial(){var d=docOf();if(!d)return;var r=d.getElementById("adm-rz");if(r)r.remove()}
+function findSlot(t,e){
+  var d=docOf(),main=d.querySelector("main")||d.body,el=t;
+  if(!el||el===d.body||el===d.documentElement||el===main){var kids=[].filter.call(main.children,function(c){return !c.hasAttribute("data-adm-ui")});var best=null;kids.forEach(function(k){var r=k.getBoundingClientRect();if(e.clientY>=r.top)best=k});return{ref:best,before:!best,parent:main}}
+  while(el.parentElement&&!el.parentElement.matches(".wrap,.prose,.two>div,.card,.block>div,.creed,.facts,main,.page-shell"))el=el.parentElement;
+  if(!el.parentElement||el===d.body)return{ref:main.lastElementChild,before:false,parent:main};
+  var r=el.getBoundingClientRect();return{ref:el,before:e.clientY<r.top+r.height/2,parent:el.parentElement};
+}
+function putSlot(html){
+  var d=docOf(),t=d.createElement("div");t.innerHTML=html;var n=t.firstElementChild;
+  if(slot&&slot.ref&&slot.ref.parentNode)slot.ref.parentNode.insertBefore(n,slot.before?slot.ref:slot.ref.nextSibling);
+  else{var m=(slot&&slot.parent)||d.querySelector("main")||d.body;m.appendChild(n)}
+  return n;
+}
+function showRadial(e){
+  hideRadial();var d=docOf(),root=uiRoot();slot=findSlot(e.target,e);
+  var W=d.documentElement.clientWidth,x=Math.max(135,Math.min(W-135,e.pageX)),y=Math.max(135,e.pageY);
+  var box=mk("div","position:absolute;left:"+(x-125)+"px;top:"+(y-125)+"px;width:250px;height:250px;border-radius:50%;background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.35)");box.id="adm-rz";
+  var cen=mk("div","position:absolute;left:85px;top:85px;width:80px;height:80px;border-radius:50%;border:1px solid #ddd;background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center",'<span style="font:700 26px Georgia,serif;color:#4285f4">Tт</span>');
+  cen.title="Текстове поле";cen.onclick=function(){hideRadial();freeText()};
+  function btn(l,t,col,svg,title,fn){var b=mk("div","position:absolute;left:"+l+"px;top:"+t+"px;width:56px;height:56px;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center",svg);b.title=title;b.onmouseenter=function(){b.style.background="#f1f3f4"};b.onmouseleave=function(){b.style.background=""};b.onclick=function(){hideRadial();fn()};box.appendChild(b)}
+  box.appendChild(cen);
+  btn(97,12,"#db4437",'<svg viewBox="0 0 24 24" width="30" height="30"><rect x="3" y="3" width="18" height="18" rx="2" fill="none" stroke="#db4437" stroke-width="2"/><path d="M6 17l4-5 3 3.5 2-2.5 3 4z" fill="#db4437"/><circle cx="15.5" cy="8.5" r="1.5" fill="#db4437"/></svg>',"Зображення з комп'ютера",pickImage);
+  btn(12,97,"#f4b400",'<svg viewBox="0 0 24 24" width="30" height="30"><path d="M9 6l-6 6 6 6M15 6l6 6-6 6" fill="none" stroke="#f4b400" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',"Код / вбудований вміст",function(){openIns("code")});
+  btn(182,97,"#0f9d58",'<svg viewBox="0 0 24 24" width="30" height="30"><path d="M7 18a4 4 0 010-8 5 5 0 019.6-1A4.5 4.5 0 0117 18z" fill="none" stroke="#0f9d58" stroke-width="2"/><path d="M12 16v-5m0 0l-2.2 2.2M12 11l2.2 2.2" stroke="#0f9d58" stroke-width="2" stroke-linecap="round" fill="none"/></svg>',"Завантажити файл (PDF, Word, Excel…)",pickFile);
+  btn(97,182,"#5f6368",'<svg viewBox="0 0 24 24" width="30" height="30"><path d="M8 3h8l6 10.4-4 6.6H6l-4-6.6z" fill="none" stroke="#5f6368" stroke-width="2" stroke-linejoin="round"/><path d="M8 3l7 12h7M16 3L9 15H2" fill="none" stroke="#5f6368" stroke-width="2"/></svg>',"Google Диск, Документи, Таблиці…",function(){openIns("drive")});
+  var more=mk("div","position:absolute;left:177px;top:177px;width:30px;height:30px;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;font:700 16px system-ui;color:#5f6368",'⋯');more.title="Інші вбудовування: Діаграми, Презентації, Форми, URL";more.onclick=function(){hideRadial();openIns("doc")};box.appendChild(more);
+  root.appendChild(box);
+}
+function openIns(type){insSlot=true;$("iVal").value="";$("iTitle").value="";$("iH").value=600;$("iType").value=type;setInsType();$("dIns").showModal()}
+function freeText(){
+  var d=docOf();snap();
+  var n=putSlot('<div class="free free-text" style="margin:16px 0"><p>Новий текстовий блок. Клацніть, щоб змінити текст.</p></div>');
+  setMode("text");after();var p=n.querySelector("p");
+  if(p){p.focus();var r=d.createRange();r.selectNodeContents(p);var sl=d.getSelection();sl.removeAllRanges();sl.addRange(r)}
+  n.scrollIntoView({block:"center"});
+}
+function pickImage(){$("rzImg").value="";$("rzImg").click()}
+$("rzImg").onchange=function(){
+  var f=this.files[0];if(!f||!docOf())return;var u=URL.createObjectURL(f),el=new Image();
+  el.onload=function(){var c=document.createElement("canvas");c.width=el.naturalWidth;c.height=el.naturalHeight;c.getContext("2d").drawImage(el,0,0);URL.revokeObjectURL(u);
+    var r=shrinkCanvas(c,f.type==="image/png"),name=f.name.replace(/\.[^.]*$/,"").replace(/[^a-zA-Z0-9]+/g,"-").replace(/^-+|-+$/g,"").toLowerCase()||"photo",path="img/uploads/"+Date.now()+"-"+name+r.ext;
+    uploads[path]=r.b64;snap();
+    var n=putSlot('<figure class="free free-img" style="margin:16px auto;width:60%;max-width:100%"><img src="" alt="" style="width:100%;height:auto;display:block"></figure>'),im=n.querySelector("img");
+    im.setAttribute("src",r.url);im.setAttribute("data-adm-path",path);im.setAttribute("width",r.w);im.setAttribute("height",r.h);
+    setMode("block");select(n);after();n.scrollIntoView({block:"center"});toast("Зображення вставлено. Тягніть за маркери, щоб змінити розмір.",5000)};
+  el.onerror=function(){toast("Не вдалося прочитати зображення")};el.src=u;
+};
+function pickFile(){$("rzFile").value="";$("rzFile").click()}
+$("rzFile").onchange=function(){
+  var f=this.files[0];if(!f||!docOf())return;
+  if(f.size>40*1024*1024){toast("Файл завеликий (понад 40 МБ). Краще вставте посилання на Google Диск.",6000);return}
+  var rd=new FileReader();rd.onload=function(){
+    var bytes=new Uint8Array(rd.result),bin="",i=0;for(;i<bytes.length;i+=32768)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+32768));
+    var ext=(f.name.match(/\.[A-Za-z0-9]{1,6}$/)||[""])[0].toLowerCase(),nm=f.name.replace(/\.[^.]*$/,"").replace(/[^a-zA-Z0-9]+/g,"-").replace(/^-+|-+$/g,"").toLowerCase()||"file",path="files/uploads/"+Date.now()+"-"+nm+ext;
+    uploads[path]=btoa(bin);snap();
+    var n=putSlot('<p class="free" style="margin:16px 0"><a class="btn secondary" href="'+path+'" download></a></p>');n.querySelector("a").textContent="📎 "+f.name;
+    setMode("block");select(n);after();n.scrollIntoView({block:"center"});toast("Файл буде завантажено на сайт разом зі збереженням сторінки.",5000)};
+  rd.readAsArrayBuffer(f);
+};
+/* панель вибраного блока */
+function hideTb(){var d=docOf();if(!d)return;var t=d.getElementById("adm-tb");if(t)t.remove()}
+function placeUi(){
+  var d=docOf();if(!d)return;
+  if(!sel||mode!=="block"||!sel.isConnected){hideTb();return}
+  var root=uiRoot(),tb=d.getElementById("adm-tb");
+  if(!tb||tb._for!==sel){hideTb();tb=mk("div","position:absolute;left:0;top:0");tb.id="adm-tb";tb._for=sel;
+    var bar=mk("div","position:absolute;display:flex;gap:2px;background:#fff;border-radius:4px;box-shadow:0 2px 8px rgba(0,0,0,.35);padding:4px;white-space:nowrap");bar.id="adm-bar";
+    function ib(p,title,fn){var b=mk("div","width:34px;height:34px;display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:4px",svgI(p));b.title=title;b.onmouseenter=function(){b.style.background="#f1f3f4"};b.onmouseleave=function(){b.style.background=""};b.onclick=function(ev){ev.stopPropagation();fn()};bar.appendChild(b)}
+    ib(ICO.gear,"Властивості блока",openBlk);ib(ICO.copy,"Дублювати",function(){$("opDup").click()});ib(ICO.up,"Вище",function(){$("opUp").click()});ib(ICO.down,"Нижче",function(){$("opDown").click()});
+    ib(ICO.trash,"Видалити",function(){if(!sel)return;snap();var p=sel.parentNode;sel.parentNode.removeChild(sel);sel=null;hideTb();after();toast("Блок видалено. Скасувати: «↶ Скасувати останню дію».",5000)});
+    tb.appendChild(bar);
+    if(sel.matches(".free,.embed")){["r","b","c"].forEach(function(k){var h=mk("div","position:absolute;width:14px;height:14px;border-radius:50%;background:#4285f4;border:2px solid #fff;box-shadow:0 0 2px rgba(0,0,0,.5);cursor:"+(k==="r"?"ew-resize":k==="b"?"ns-resize":"nwse-resize"));h.className="adm-h";h.dataset.k=k;dragHandle(h,k);tb.appendChild(h)})}
+    root.appendChild(tb);
+  }
+  var r=sel.getBoundingClientRect(),sx=d.defaultView.pageXOffset,sy=d.defaultView.pageYOffset,bar=tb.querySelector("#adm-bar"),L=r.left+sx,T=r.top+sy;
+  bar.style.left=Math.max(4,L)+"px";bar.style.top=Math.max(4,T-46)+"px";
+  [].forEach.call(tb.querySelectorAll(".adm-h"),function(h){var k=h.dataset.k;h.style.left=(k==="b"?L+r.width/2:L+r.width)-7+"px";h.style.top=(k==="r"?T+r.height/2:T+r.height)-7+"px"});
+}
+function dragHandle(h,kind){
+  h.onpointerdown=function(e){
+    e.preventDefault();e.stopPropagation();var tgt=sel;if(!tgt)return;snap();h.setPointerCapture(e.pointerId);
+    var r=tgt.getBoundingClientRect(),pw=Math.max(1,tgt.parentElement.getBoundingClientRect().width),w0=r.width,h0=r.height,x0=e.clientX,y0=e.clientY,ifr=tgt.querySelector("iframe");
+    h.onpointermove=function(ev){
+      if(kind!=="b"){var w=Math.max(40,w0+ev.clientX-x0);tgt.style.width=Math.min(100,Math.round(w/pw*100))+"%";tgt.style.maxWidth="100%"}
+      if(kind!=="r"){var hh=Math.max(40,Math.round(h0+ev.clientY-y0));if(ifr)ifr.style.height=hh+"px";else if(!tgt.querySelector("img"))tgt.style.minHeight=hh+"px"}
+      placeUi();
+    };
+    h.onpointerup=function(){h.onpointermove=null;h.onpointerup=null;setDirty(true);placeUi()};
+  };
+}
+/* властивості блока */
+function openBlk(){
+  if(!sel)return;var st=sel.style,ifr=sel.querySelector("iframe");
+  function num(v){var n=parseFloat(v);return isNaN(n)?"":n}
+  $("bkW").value=/%$/.test(st.width)?num(st.width):"";
+  var ml=st.marginLeft,mr=st.marginRight;$("bkAl").value=(ml==="auto"&&mr==="auto")?"center":(ml==="auto")?"right":(st.width?"left":"");
+  $("bkH").value=num(st.minHeight);$("bkP").value=num(st.padding);$("bkMT").value=num(st.marginTop);$("bkMB").value=num(st.marginBottom);
+  $("bkR").value=num(st.borderRadius);$("bkNoBg").checked=!st.backgroundColor;if(st.backgroundColor){var c=st.backgroundColor,m=c.match(/\d+/g);if(m&&m.length>=3)$("bkBg").value="#"+m.slice(0,3).map(function(x){return(+x).toString(16).padStart(2,"0")}).join("")}
+  $("bkSrcBox").hidden=!ifr;if(ifr)$("bkSrc").value=ifr.getAttribute("src")||"";
+  $("dBlk").showModal();
+}
+$("bkCancel").onclick=function(){$("dBlk").close()};
+$("bkOk").onclick=function(){
+  if(!sel){$("dBlk").close();return}snap();var st=sel.style;
+  function setPx(prop,v){if(v===""||v==null)st.removeProperty(prop);else st.setProperty(prop,(+v)+"px")}
+  var w=$("bkW").value;if(w===""){st.removeProperty("width");st.removeProperty("max-width")}else{st.width=Math.min(100,Math.max(5,+w))+"%";st.maxWidth="100%"}
+  var al=$("bkAl").value;st.removeProperty("margin-left");st.removeProperty("margin-right");
+  if(al==="center"){st.marginLeft="auto";st.marginRight="auto"}else if(al==="right"){st.marginLeft="auto";st.marginRight="0"}else if(al==="left"){st.marginLeft="0";st.marginRight="auto"}
+  setPx("min-height",$("bkH").value);setPx("padding",$("bkP").value);setPx("margin-top",$("bkMT").value);setPx("margin-bottom",$("bkMB").value);setPx("border-radius",$("bkR").value);
+  if($("bkNoBg").checked)st.removeProperty("background-color");else st.backgroundColor=$("bkBg").value;
+  var ifr=sel.querySelector("iframe");if(ifr&&$("bkSrc").value.trim())ifr.setAttribute("src",$("bkSrc").value.trim());
+  $("dBlk").close();after();
+};
+$("bkBg").oninput=function(){$("bkNoBg").checked=false};
 
 window.__adm={serialize:serialize,cfg:function(){return cfg}};
 })();
