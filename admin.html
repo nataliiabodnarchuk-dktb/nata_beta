@@ -132,6 +132,7 @@ dialog img.pvw{max-width:100%;max-height:110px;display:block;margin:8px 0;border
       <select id="tLh"><option value="">—</option><option>1</option><option>1.15</option><option>1.3</option><option>1.5</option><option>1.7</option><option>2</option><option>2.5</option></select>
       <label>Міжлітерний інтервал</label>
       <select id="tLs"><option value="">—</option><option value="-0.02em">Тісніше</option><option value="0">Звичайний</option><option value="0.03em">Трохи ширше</option><option value="0.08em">Ширше</option><option value="0.15em">Дуже широкий</option></select>
+      <button id="tLink" style="width:100%;margin-top:6px">🔗 Зробити посиланням (на сторінку, сайт або блок)</button>
       <div class="g2"><button id="tClear">Очистити формат</button><button id="tUndo">↶ Скасувати</button></div>
     </div>
     <div id="tblTools" class="tt" hidden>
@@ -186,6 +187,7 @@ dialog img.pvw{max-width:100%;max-height:110px;display:block;margin:8px 0;border
         <button id="addSec">+ Розділ із картками</button>
         <button id="addText">+ Текстовий розділ</button>
         <button id="addPic">+ Розділ із зображенням</button>
+        <button id="addJump">+ Панель «На сторінці» (посилання на блоки)</button>
       </div>
       <div class="ops" style="margin-top:6px"><button id="opUndo">↶ Скасувати останню дію</button></div>
     </div>
@@ -212,7 +214,13 @@ dialog img.pvw{max-width:100%;max-height:110px;display:block;margin:8px 0;border
   <h2>Посилання</h2>
   <label>Текст</label><input type="text" id="lText">
   <label>Адреса (URL або файл сторінки)</label><input type="text" id="lHref">
+  <label>…або блок на цій сторінці <span class="hint">(перехід без перезавантаження)</span></label><select id="lAnchor"></select>
   <label style="font-weight:400"><input type="checkbox" id="lBlank"> Відкривати в новій вкладці</label>
+  <div id="lBtnBox" hidden>
+    <label>Вигляд кнопки</label><select id="lBtnKind"><option value="primary">Заповнена</option><option value="secondary">Контурна</option></select>
+    <div class="cg"><div><label>Колір кнопки</label><input type="color" id="lBtnC"></div><div><label>Колір тексту</label><input type="color" id="lBtnT"></div></div>
+    <label class="chk"><input type="checkbox" id="lBtnDef"> Колір як у «Стилях» сайту</label>
+  </div>
   <div class="row"><button id="lCancel">Скасувати</button><button class="primary" id="lOk">Застосувати</button></div>
 </dialog>
 
@@ -272,6 +280,9 @@ dialog img.pvw{max-width:100%;max-height:110px;display:block;margin:8px 0;border
     <div><label>Фон секцій</label><input type="color" id="stbg2"></div>
     <div><label>Лінії й рамки</label><input type="color" id="stline"></div>
     <div><label>Колір міток і підписів</label><input type="color" id="stacc"></div>
+    <div><label>Колір кнопок</label><input type="color" id="stbtn"></div>
+    <div><label>Текст на кнопках</label><input type="color" id="stbtntx"></div>
+    <label class="chk" style="grid-column:1/-1"><input type="checkbox" id="stbtnSame"> Кнопки кольору «Основний» (зніміть, щоб задати свій)</label>
   </div></div>
   <div class="spn" data-p="f" hidden><div class="cg">
     <div><label>Шрифт заголовків</label><select id="sthf"></select></div>
@@ -346,6 +357,9 @@ dialog img.pvw{max-width:100%;max-height:110px;display:block;margin:8px 0;border
   </div>
   <label class="chk"><input type="checkbox" id="bkNoBg"> Без фону</label>
   <label class="chk"><input type="checkbox" id="bkNoMove"> Скинути зсув (позицію) блока</label>
+  <label>Якір блока (для посилань на цей блок)</label><input type="text" id="bkId" placeholder="наприклад, lektsii">
+  <div class="hint" id="bkIdHint"></div>
+  <div class="ops two" style="margin-top:6px"><button id="bkCopy" title="Для посилань і кнопок на цій же сторінці">📋 Копіювати посилання (#якір)</button><button id="bkCopyFull" title="Для посилань з інших сторінок, листів, соцмереж">📋 Копіювати повну адресу</button></div>
   <div id="bkSrcBox"><label>Адреса вбудованого вмісту (iframe)</label><input type="text" id="bkSrc"></div>
   <div class="row"><button id="bkCancel">Скасувати</button><button class="primary" id="bkOk">Застосувати</button></div>
 </dialog>
@@ -401,7 +415,6 @@ function login(){
 }
 $("btnLogout").onclick=function(){if(dirty&&!confirm("Є незбережені зміни. Вийти?"))return;sessionStorage.removeItem("adm_ok");location.reload()};
 var okAt=+sessionStorage.getItem("adm_ok")||0;
-if(okAt&&Date.now()-okAt<3600000)enter();
 
 /* ---------- GitHub ---------- */
 function gh(path,opt){
@@ -461,9 +474,10 @@ window.addEventListener("beforeunload",function(e){if(dirty){e.preventDefault();
 $("btnRevert").onclick=function(){if(confirm("Скасувати всі незбережені зміни на цій сторінці?")){dirty=false;openPage(curPath)}};
 
 /* ---------- режими ---------- */
-var HELP={text:"Клацніть у текст і друкуйте. Щоб змінити вигляд, виділіть слова й скористайтеся панеллю нижче.",block:"Клацніть блок — над ним з'явиться панель ⚙ ⧉ 🗑. Двічі клацніть у будь-якому місці сторінки, щоб вставити текст, зображення, код або файл саме туди.",link:"Клацніть посилання чи кнопку, щоб змінити текст і адресу.",image:"Клацніть зображення: змініть розмір, обріжте, поверніть чи замініть файлом."};
+var HELP={text:"Клацніть у текст і друкуйте. Щоб змінити вигляд, виділіть слова й скористайтеся панеллю нижче.",block:"Клацніть блок — над ним з'явиться панель ⚙ ⧉ 🗑. Двічі клацніть у будь-якому місці сторінки, щоб вставити текст, зображення, код або файл саме туди.",link:"Клацніть посилання чи кнопку, щоб змінити текст, адресу, колір кнопки або вибрати блок на цій сторінці. Нове посилання: виділіть слова в режимі «Текст» і натисніть 🔗.",image:"Клацніть зображення: змініть розмір, обріжте, поверніть чи замініть файлом."};
 var TEXT_SEL="h1,h2,h3,h4,h5,h6,p,li,dt,dd,figcaption,td,th,blockquote,.tag,.label,.num,.btn,summary,.sub,.why,a,.brand";
-var BLOCK_SEL=".free,.free-row,.embed,.card,.book,.slide,.row,.tlist li,.award,.numbers-in>div,.facts>div,.creed>*,main>section,main>span+section";
+var TEXT_IN=TEXT_SEL.replace(",a,",",");
+var BLOCK_SEL=".free,.free-row,.embed,.card,.book,.slide,.row,.tlist li,.award,.numbers-in>div,.facts>div,.creed>*,main>section,main>span+section,main>nav.jump-bar";
 function setMode(m){
   mode=m;[].forEach.call(document.querySelectorAll("#modes button"),function(b){b.classList.toggle("on",b.dataset.mode===m)});
   $("modeHelp").textContent=HELP[m];$("blockOps").hidden=(m!=="block"&&m!=="link");$("textTools").hidden=(m!=="text");$("imgTools").hidden=(m!=="image");if(m!=="image")clearImg();
@@ -479,7 +493,8 @@ function applyMode(d){
   if(mode==="text"){
     [].forEach.call(d.querySelectorAll(TEXT_SEL),function(e){
       if(e.closest("script,style,[data-adm-skip]"))return;
-      if(e.querySelector(TEXT_SEL))return;
+      if(e.querySelector(TEXT_IN))return;
+      if(e.matches("a")&&e.parentElement&&e.parentElement.closest(TEXT_IN))return;
       e.setAttribute("contenteditable","true");
     });
   }
@@ -551,11 +566,57 @@ $("addText").onclick=function(){snap();var n=ins('<section class="block"><div cl
 $("addPic").onclick=function(){snap();var n=ins('<section class="block"><div class="wrap"><div class="two"><div><h2>Заголовок</h2></div><div class="prose"><p>Текст поруч із зображенням.</p></div></div><p style="margin-top:24px"><img class="portrait" src="img/portrait.jpg" alt="Опис зображення" width="800" height="800"></p></div></section>',secAnchor());select(n);after();n.scrollIntoView({block:"center"})};
 
 /* ---------- посилання ---------- */
-var editA=null;
-function editLink(a){editA=a;$("lText").value=a.textContent.trim();$("lHref").value=a.getAttribute("href")||"";$("lBlank").checked=a.target==="_blank";$("dLink").showModal()}
+var editA=null,newA=null,anchorList=[];
+/* якорі: посилання на блоки тієї ж сторінки */
+var TR={"а":"a","б":"b","в":"v","г":"h","ґ":"g","д":"d","е":"e","є":"ie","ж":"zh","з":"z","и":"y","і":"i","ї":"i","й":"i","к":"k","л":"l","м":"m","н":"n","о":"o","п":"p","р":"r","с":"s","т":"t","у":"u","ф":"f","х":"kh","ц":"ts","ч":"ch","ш":"sh","щ":"shch","ь":"","ю":"iu","я":"ia","'":"","’":"","ʼ":""};
+function slug(t){var s=(t||"").toLowerCase().split("").map(function(ch){return TR[ch]!=null?TR[ch]:ch}).join("").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,40).replace(/-+$/,"");return /^[a-z]/.test(s)?s:"blok"+(s?"-"+s:"")}
+function uniqId(d,b,self){var id=b,i=2,e;while((e=d.getElementById(id))&&e!==self)id=b+"-"+(i++);return id}
+function secTitle(s){var h=s.querySelector("h1,h2,h3");return h?h.textContent.replace(/\s+/g," ").trim():""}
+function anchorTargets(d){var m=d.querySelector("main")||d.body;return [].filter.call(m.querySelectorAll(":scope>section,:scope>span+section,section[id],[id].card"),function(s){return !s.classList.contains("page-head")})}
+function ensureId(el){if(!el.id)el.id=uniqId(el.ownerDocument,slug(secTitle(el)));return el.id}
+function fillAnchors(href){
+  var d=docOf(),box=$("lAnchor");box.innerHTML="";anchorList=d?anchorTargets(d):[];
+  var o=function(v,t){var e=document.createElement("option");e.value=v;e.textContent=t;box.appendChild(e);return e};
+  o("","— не вибрано —");o("#main","↑ Початок сторінки");
+  anchorList.forEach(function(s,i){var t=secTitle(s)||("Блок "+(i+1));o(String(i),t+(s.id?"  (#"+s.id+")":""))});
+  box.value="";if(href==="#main")box.value="#main";else if(href&&href[0]==="#"){anchorList.forEach(function(s,i){if(s.id&&"#"+s.id===href)box.value=String(i)})}
+}
+$("lAnchor").onchange=function(){var v=this.value;if(!v)return;$("lBlank").checked=false;
+  if(v[0]==="#"){$("lHref").value=v;return}
+  var s=anchorList[+v];$("lHref").value="#"+(s.id||uniqId(s.ownerDocument,slug(secTitle(s))));};
+function hex(c){var m=(c||"").match(/\d+/g);if(/^#/.test(c))return c.length===4?"#"+c[1]+c[1]+c[2]+c[2]+c[3]+c[3]:c.slice(0,7);if(m&&m.length>=3)return "#"+m.slice(0,3).map(function(x){return(+x).toString(16).padStart(2,"0")}).join("");return ""}
+function editLink(a){editA=a;$("lText").value=a.textContent.trim();var h=a.getAttribute("href")||"";$("lHref").value=h==="#adm-new"?"":h;$("lBlank").checked=a.target==="_blank";fillAnchors(h);
+  var isBtn=a.classList.contains("btn");$("lBtnBox").hidden=!isBtn;
+  if(isBtn){var w=a.ownerDocument.defaultView,cs=w.getComputedStyle(a),ib=a.style.getPropertyValue("--btn").trim(),it=a.style.getPropertyValue("--btn-tx").trim();
+    $("lBtnKind").value=a.classList.contains("secondary")?"secondary":"primary";
+    $("lBtnDef").checked=!ib&&!it;
+    $("lBtnC").value=hex(ib)||hex(cs.getPropertyValue("--btn").trim())||hex(cs.getPropertyValue("--navy").trim())||"#0f3d6e";
+    $("lBtnT").value=hex(it)||hex(cs.getPropertyValue("--btn-tx").trim())||"#ffffff";}
+  $("dLink").showModal()}
+$("lBtnC").oninput=$("lBtnT").oninput=function(){$("lBtnDef").checked=false};
 $("lCancel").onclick=function(){$("dLink").close()};
+$("dLink").addEventListener("close",function(){if(newA&&newA.isConnected&&newA.getAttribute("href")==="#adm-new"){var p=newA.parentNode;while(newA.firstChild)p.insertBefore(newA.firstChild,newA);p.removeChild(newA)}newA=null});
+$("tLink").onclick=function(){
+  if(!restore())return;var d=docOf();if(!lastRange||lastRange.collapsed){toast("Виділіть слова, які стануть посиланням.");return}
+  d.execCommand("createLink",false,"#adm-new");var a=lastEl.querySelector('a[href="#adm-new"]')||d.querySelector('a[href="#adm-new"]');
+  if(!a){toast("Не вдалося створити посилання тут.");return}newA=a;editLink(a);
+};
+$("addJump").onclick=function(){
+  var d=docOf();if(!d)return;var m=d.querySelector("main")||d.body;
+  var list=anchorTargets(d).filter(function(s){return s.matches("main>section,main>span+section")&&secTitle(s)});
+  if(!list.length){toast("На сторінці немає розділів із заголовками.");return}
+  snap();var nav=m.querySelector(":scope>nav.jump-bar");
+  if(!nav){nav=d.createElement("nav");nav.className="jump-bar";nav.setAttribute("aria-label","На сторінці");var ph=m.querySelector(":scope>section.page-head");if(ph)m.insertBefore(nav,ph.nextSibling);else m.insertBefore(nav,m.firstChild)}
+  var w=d.createElement("div");w.className="wrap";var sp=d.createElement("span");sp.textContent="На сторінці:";w.appendChild(sp);
+  list.forEach(function(s){var a=d.createElement("a");a.href="#"+ensureId(s);a.textContent=secTitle(s);w.appendChild(a)});
+  nav.innerHTML="";nav.appendChild(w);select(nav);after();toast(list.length+" посилань на блоки. Щоб оновити список після змін, натисніть кнопку ще раз.",6000);
+};
 $("lOk").onclick=function(){
   if(!editA)return;snap();var h=$("lHref").value.trim();
+  if(h[0]==="#"&&h.length>1&&h!=="#main"){var av=$("lAnchor").value,s=anchorList[+av];if(av&&av[0]!=="#"&&s&&!s.id&&!editA.ownerDocument.getElementById(h.slice(1)))s.id=h.slice(1)}
+  if(editA.classList.contains("btn")&&!$("lBtnBox").hidden){{var k=$("lBtnKind").value;editA.classList.remove("primary","secondary");editA.classList.add(k);
+    if($("lBtnDef").checked){editA.style.removeProperty("--btn");editA.style.removeProperty("--btn-tx")}else{editA.style.setProperty("--btn",$("lBtnC").value);editA.style.setProperty("--btn-tx",$("lBtnT").value)}
+    if(!editA.getAttribute("style"))editA.removeAttribute("style")}}
   if(h&&!/^(https?:|mailto:|tel:|#|\/|\.|[\w-]+\.html)/i.test(h)&&/\./.test(h))h="https://"+h;
   editA.setAttribute("href",h||"#");
   if($("lText").value.trim()!==editA.textContent.trim())editA.textContent=$("lText").value.trim();
@@ -883,14 +944,14 @@ $("mOk").onclick=function(){
 
 /* ---------- стилі ---------- */
 var STD={brand:"#0f3d6e",gold:"#f2b705",ink:"#14212b",muted:"#4f5d6b",bg:"#ffffff",bg2:"#f2f5f8",line:"#d8dee5",acc:"#2a7262",hf:"",bf:"",base:17,lh:"",h1:52,h2:28,wrap:1120,rad:4,
- hbg:"#ffffff",htx:"#14212b",hsticky:false,hline:true,nav:16,fbg:"#0f3d6e",ftx:"#ffffff",ban:"",banHome:true,banIn:true,dark:45,banH:0,fav:""};
+ hbg:"#ffffff",htx:"#14212b",hsticky:false,hline:true,nav:16,fbg:"#0f3d6e",ftx:"#ffffff",btn:"#0f3d6e",btntx:"#ffffff",btnSame:true,ban:"",banHome:true,banIn:true,dark:45,banH:0,fav:""};
 var GF=["Literata","Onest","Playfair Display","Merriweather","Lora","PT Serif","Noto Serif","Montserrat","Roboto","Open Sans","Noto Sans","PT Sans","Raleway","Nunito","Inter","Ubuntu","Fira Sans","Manrope","Jost","Comfortaa"];
 var SYS=[["Georgia","Georgia,serif"],["Times New Roman","'Times New Roman',serif"],["Arial","Arial,Helvetica,sans-serif"],["Verdana","Verdana,sans-serif"],["Trebuchet MS","'Trebuchet MS',sans-serif"],["Courier New","'Courier New',monospace"]];
 var SERIF={"Literata":1,"Playfair Display":1,"Merriweather":1,"Lora":1,"PT Serif":1,"Noto Serif":1};
 function fontOpts(sel){var h='<option value="">Як на сайті</option><optgroup label="Google Fonts">';GF.forEach(function(n){h+='<option value="'+esc("'"+n+"',"+(SERIF[n]?"Georgia,serif":"system-ui,sans-serif"))+'">'+n+'</option>'});h+='</optgroup><optgroup label="Системні">';SYS.forEach(function(x){h+='<option value="'+esc(x[1])+'">'+x[0]+'</option>'});sel.innerHTML=h+'</optgroup>'}
 fontOpts($("sthf"));fontOpts($("stbf"));
 var stCfg=null,stOrig=null,stUp={},stDoc=null;
-var FIELDS={color:["brand","gold","ink","muted","bg","bg2","line","acc","hbg","htx","fbg","ftx"],num:["base","h1","h2","wrap","rad","nav","dark","banH"],sel:["hf","bf","lh"],chk:["hsticky","hline","banHome","banIn"]};
+var FIELDS={color:["brand","gold","ink","muted","bg","bg2","line","acc","hbg","htx","fbg","ftx","btn","btntx"],num:["base","h1","h2","wrap","rad","nav","dark","banH"],sel:["hf","bf","lh"],chk:["hsticky","hline","banHome","banIn","btnSame"]};
 function fillSt(c){
   FIELDS.color.concat(FIELDS.num,FIELDS.sel).forEach(function(k){$("st"+k).value=c[k]});
   FIELDS.chk.forEach(function(k){$("st"+k).checked=!!c[k]});
@@ -908,6 +969,8 @@ function themeCss(c,full,banUrl){
   var o=[],df=function(k){return full||c[k]!==STD[k]},v=[];
   [["brand","--brand"],["brand","--navy"],["brand","--focus-ring"],["gold","--gold"],["ink","--ink"],["muted","--muted"],["bg","--surface-100"],["bg2","--surface-200"],["line","--hairline"],["acc","--accent-text"]].forEach(function(p){if(df(p[0]))v.push(p[1]+":"+c[p[0]])});
   if(df("brand"))v.push("--shadow-card:0 0 0 1px "+c.brand);
+  if(!c.btnSame)v.push("--btn:"+c.btn);
+  if(df("btntx"))v.push("--btn-tx:"+c.btntx);
   if(c.hf)v.push("--serif:"+c.hf);if(c.bf)v.push("--sans:"+c.bf);
   if(df("rad")){v.push("--radius-sm:"+c.rad+"px","--radius-md:"+c.rad+"px","--radius-lg:"+(c.rad+2)+"px")}
   if(v.length)o.push(":root{"+v.join(";")+"}");
@@ -946,6 +1009,7 @@ function loadCfg(css){var m=css.match(/\/\* ADM-CFG:(\{[\s\S]*?\}) \*\//);var c=
 function setTab(t){[].forEach.call(document.querySelectorAll("#sTabs button"),function(b){b.classList.toggle("on",b.dataset.t===t)});[].forEach.call(document.querySelectorAll("#dStyle .spn"),function(p){p.hidden=p.dataset.p!==t})}
 [].forEach.call(document.querySelectorAll("#sTabs button"),function(b){b.onclick=function(){setTab(b.dataset.t)}});
 FIELDS.color.concat(FIELDS.num,FIELDS.sel,FIELDS.chk).forEach(function(k){var e=$("st"+k);e.addEventListener("input",liveStyle);e.addEventListener("change",liveStyle)});
+["stbtn","stbtntx"].forEach(function(k){$(k).addEventListener("input",function(){if(k==="stbtn")$("stbtnSame").checked=false;liveStyle()})});
 function showBan(src){var i=$("stBanPv");if(src){i.src=src;i.hidden=false}else i.hidden=true}
 $("btnStyle").onclick=function(){
   if(!guard())return;stUp={};$("stMsg").textContent="Завантажую поточні стилі…";setTab("c");
@@ -1119,7 +1183,7 @@ function placeUi(){
     var bar=mk("div","position:absolute;display:flex;gap:2px;background:#fff;border-radius:4px;box-shadow:0 2px 8px rgba(0,0,0,.35);padding:4px;white-space:nowrap");bar.id="adm-bar";
     function ib(p,title,fn){var b=mk("div","width:34px;height:34px;display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:4px",svgI(p));b.title=title;b.onmouseenter=function(){b.style.background="#f1f3f4"};b.onmouseleave=function(){b.style.background=""};if(fn)b.onclick=function(ev){ev.stopPropagation();fn()};bar.appendChild(b);return b}
     if(sel.matches(".free,.embed,.card,.book,.award")){var g=ib("M10 9h4V6h3l-5-5-5 5h3v3zm-1 1H6V7l-5 5 5 5v-3h3v-4zm14 2l-5-5v3h-3v4h3v3l5-5zm-9 3h-4v3H7l5 5 5-5h-3v-3z","Перетягніть, щоб посунути блок",null);g.style.cursor="move";moveGrip(g)}
-    ib(ICO.gear,"Властивості блока",openBlk);ib(ICO.copy,"Дублювати",function(){$("opDup").click()});ib(ICO.up,"Вище",function(){$("opUp").click()});ib(ICO.down,"Нижче",function(){$("opDown").click()});
+    ib(ICO.gear,"Властивості блока",openBlk);ib("M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z","Копіювати посилання на блок",function(){copyBlockLink(false)});ib(ICO.copy,"Дублювати",function(){$("opDup").click()});ib(ICO.up,"Вище",function(){$("opUp").click()});ib(ICO.down,"Нижче",function(){$("opDown").click()});
     ib(ICO.trash,"Видалити",function(){if(!sel)return;snap();var p=sel.parentNode;sel.parentNode.removeChild(sel);sel=null;hideTb();cleanRow(p);after();toast("Блок видалено. Скасувати: «↶ Скасувати останню дію».",5000)});
     tb.appendChild(bar);
     if(sel.matches(".free,.embed")){["l","r","b","bl","br"].forEach(function(k){var cur={l:"ew-resize",r:"ew-resize",b:"ns-resize",bl:"nesw-resize",br:"nwse-resize"}[k];var h=mk("div","position:absolute;width:14px;height:14px;border-radius:50%;background:#4285f4;border:2px solid #fff;box-shadow:0 0 2px rgba(0,0,0,.5);cursor:"+cur);h.className="adm-h";h.dataset.k=k;dragHandle(h,k);tb.appendChild(h)})}
@@ -1165,8 +1229,27 @@ function openBlk(){
   $("bkH").value=num(st.minHeight);$("bkML").value=/%$/.test(st.marginLeft)?num(st.marginLeft):"";$("bkNoMove").checked=false;$("bkP").value=num(st.padding);$("bkMT").value=num(st.marginTop);$("bkMB").value=num(st.marginBottom);
   $("bkR").value=num(st.borderRadius);$("bkNoBg").checked=!st.backgroundColor;if(st.backgroundColor){var c=st.backgroundColor,m=c.match(/\d+/g);if(m&&m.length>=3)$("bkBg").value="#"+m.slice(0,3).map(function(x){return(+x).toString(16).padStart(2,"0")}).join("")}
   $("bkSrcBox").hidden=!ifr;if(ifr)$("bkSrc").value=ifr.getAttribute("src")||"";
+  $("bkId").value=sel.id||"";$("bkId").placeholder=slug(secTitle(sel));bkIdHint();
   $("dBlk").showModal();
 }
+function bkIdHint(){var v=$("bkId").value.trim();$("bkIdHint").textContent=v?"Посилання на цей блок: #"+v+" (з іншої сторінки: "+(curPath||"")+"#"+v+")":"Порожньо — блок без якоря. Впишіть коротке слово латиницею, щоб на блок можна було послатися."}
+$("bkId").oninput=bkIdHint;
+function copyText(t){
+  function old(){var ta=document.createElement("textarea");ta.value=t;ta.style.cssText="position:fixed;opacity:0";(document.querySelector("dialog[open]")||document.body).appendChild(ta);ta.select();var ok=false;try{ok=document.execCommand("copy")}catch(e){}ta.remove();return ok}
+  if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(t).then(function(){return true},function(){return old()});
+  return Promise.resolve(old());
+}
+function copyBlockLink(full,fromDlg){
+  if(!sel){toast("Спершу клацніть блок.");return}
+  var want=fromDlg?$("bkId").value.trim():"",id=sel.id;
+  if(fromDlg&&want&&slug(want)!==id){snap();id=sel.id=uniqId(sel.ownerDocument,slug(want),sel);setDirty(true)}
+  if(!id){snap();id=sel.id=uniqId(sel.ownerDocument,slug(secTitle(sel)),sel);setDirty(true)}
+  if(fromDlg){$("bkId").value=id;bkIdHint()}
+  var t=full?base()+(curPath==="index.html"?"":curPath)+"#"+id:"#"+id;
+  copyText(t).then(function(ok){if(fromDlg)$("bkIdHint").textContent=(ok?"✓ Скопійовано: ":"Скопіюйте вручну: ")+t;toast(ok?"Скопійовано: "+t+(dirty?". Не забудьте «Зберегти на сайт».":""):"Не вдалося скопіювати. Посилання: "+t,7000)});
+}
+$("bkCopy").onclick=function(){copyBlockLink(false,true)};
+$("bkCopyFull").onclick=function(){copyBlockLink(true,true)};
 $("bkCancel").onclick=function(){$("dBlk").close()};
 $("bkOk").onclick=function(){
   if(!sel){$("dBlk").close();return}snap();var st=sel.style;
@@ -1178,6 +1261,7 @@ $("bkOk").onclick=function(){
   if(al==="center"){st.marginLeft="auto";st.marginRight="auto"}else if(al==="right"){st.marginLeft="auto";st.marginRight="0"}else if(al==="left"){st.marginLeft="0";st.marginRight="auto"}
   setPx("min-height",$("bkH").value);setPx("padding",$("bkP").value);setPx("margin-top",$("bkMT").value);setPx("margin-bottom",$("bkMB").value);setPx("border-radius",$("bkR").value);
   if($("bkNoBg").checked)st.removeProperty("background-color");else st.backgroundColor=$("bkBg").value;
+  var nid=$("bkId").value.trim();if(nid){nid=slug(nid);sel.id=uniqId(sel.ownerDocument,nid,sel)}else if(sel.id&&sel.id!=="main")sel.removeAttribute("id");
   var ifr=sel.querySelector("iframe");if(ifr&&$("bkSrc").value.trim())ifr.setAttribute("src",$("bkSrc").value.trim());
   $("dBlk").close();after();
 };
@@ -1324,6 +1408,7 @@ function insLayout(k){
 
 window.addEventListener("error",function(e){try{toast("Помилка в адмінці: "+(e.message||e),7000)}catch(x){}});
 window.__adm={serialize:serialize,cfg:function(){return cfg}};
+if(okAt&&Date.now()-okAt<3600000)enter();
 })();
 </script>
 </body>
